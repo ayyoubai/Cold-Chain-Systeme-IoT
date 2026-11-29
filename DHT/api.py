@@ -7,6 +7,7 @@ from rest_framework.response import Response
 
 from django.conf import settings
 from django.core.cache import cache
+from django.core.mail import send_mail
 
 import json
 import urllib.request
@@ -41,7 +42,6 @@ def envoyer_telegram(message):
     }
 
     try:
-
         request = urllib.request.Request(
             url,
             data=json.dumps(data).encode("utf-8"),
@@ -53,7 +53,9 @@ def envoyer_telegram(message):
 
         with urllib.request.urlopen(request, timeout=10) as response:
 
-            resultat = json.loads(response.read().decode("utf-8"))
+            resultat = json.loads(
+                response.read().decode("utf-8")
+            )
 
             if resultat.get("ok"):
                 print("Notification Telegram envoyee !")
@@ -63,8 +65,36 @@ def envoyer_telegram(message):
             return False
 
     except Exception as e:
-
         print("Erreur envoi Telegram :", e)
+        return False
+
+
+# ==================================================
+# FONCTION : ENVOYER UNE ALERTE EMAIL
+# ==================================================
+
+def envoyer_email(message):
+
+    destinataire = settings.EMAIL_HOST_USER
+
+    if not destinataire or not settings.EMAIL_HOST_PASSWORD:
+        print("Email : configuration manquante")
+        return False
+
+    try:
+        send_mail(
+            subject="Alerte - Systeme IoT DHT11",
+            message=message,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[destinataire],
+            fail_silently=False,
+        )
+
+        print("Notification Email envoyee !")
+        return True
+
+    except Exception as e:
+        print("Erreur envoi Email :", e)
         return False
 
 
@@ -83,20 +113,25 @@ def verifier_alertes(temperature, humidite):
         if not cache.get("alerte_temperature"):
 
             message = (
-                "🚨 ALERTE TEMPERATURE !\n\n"
+                "ALERTE TEMPERATURE !\n\n"
                 f"Temperature actuelle : {temperature} °C\n"
                 f"Seuil maximum : {TEMP_MAX} °C\n\n"
                 "Attention : temperature elevee detectee !"
             )
 
-            if envoyer_telegram(message):
-                cache.set("alerte_temperature", True, timeout=None)
+            telegram_ok = envoyer_telegram(message)
+            email_ok = envoyer_email(message)
+
+            if telegram_ok or email_ok:
+                cache.set(
+                    "alerte_temperature",
+                    True,
+                    timeout=None
+                )
 
     else:
-
         # Reinitialiser lorsque la temperature revient normale
         cache.delete("alerte_temperature")
-
 
     # ----------------------------------------------
     # ALERTE HUMIDITE
@@ -107,17 +142,23 @@ def verifier_alertes(temperature, humidite):
         if not cache.get("alerte_humidite"):
 
             message = (
-                "🚨 ALERTE HUMIDITE !\n\n"
+                "ALERTE HUMIDITE !\n\n"
                 f"Humidite actuelle : {humidite} %\n"
                 f"Seuil maximum : {HUM_MAX} %\n\n"
                 "Attention : humidite elevee detectee !"
             )
 
-            if envoyer_telegram(message):
-                cache.set("alerte_humidite", True, timeout=None)
+            telegram_ok = envoyer_telegram(message)
+            email_ok = envoyer_email(message)
+
+            if telegram_ok or email_ok:
+                cache.set(
+                    "alerte_humidite",
+                    True,
+                    timeout=None
+                )
 
     else:
-
         # Reinitialiser lorsque l'humidite revient normale
         cache.delete("alerte_humidite")
 
@@ -159,7 +200,7 @@ def dht_post(request):
         print("Temperature :", temperature, "°C")
         print("Humidite :", humidite, "%")
 
-        # Vérifier les seuils et envoyer les alertes
+        # Verifier les seuils et envoyer les alertes
         verifier_alertes(temperature, humidite)
 
         return Response({

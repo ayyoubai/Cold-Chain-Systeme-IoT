@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -6,101 +5,214 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Connexion - IncidentFlow</title>
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <style>
-        * {
-            box-sizing: border-box;
+        * { box-sizing: border-box; }
+
+        :root {
+            --primary: #4f46e5;
+            --primary-600: #4338ca;
+            --ink: #0f1c33;
+            --muted: #6b7a92;
+            --line: #d6deeb;
         }
 
         body {
-            background: #f3f6fb;
-            font-family: 'Inter', Arial, sans-serif;
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Inter', system-ui, Arial, sans-serif;
+            color: var(--ink);
+            background: #f5f7fb;
+            display: grid;
+            grid-template-columns: 1.1fr 1fr;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ----- Panneau gauche (présentation) ----- */
+        .hero {
+            position: relative;
+            overflow: hidden;
+            padding: 48px clamp(28px, 5vw, 72px);
+            color: #e6ecfa;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background:
+                radial-gradient(600px 400px at 90% 0%, rgba(99, 102, 241, .45), transparent 60%),
+                radial-gradient(500px 400px at 0% 100%, rgba(34, 211, 238, .28), transparent 60%),
+                linear-gradient(160deg, #0d1730, #0a1226);
+        }
+
+        .hero::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, .04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, .04) 1px, transparent 1px);
+            background-size: 44px 44px;
+            mask-image: radial-gradient(ellipse at 30% 40%, #000 20%, transparent 75%);
+            -webkit-mask-image: radial-gradient(ellipse at 30% 40%, #000 20%, transparent 75%);
+        }
+
+        .hero > * { position: relative; }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 800;
+            font-size: 21px;
+            color: #fff;
+            letter-spacing: -.01em;
+        }
+
+        .brand-mark {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
             display: grid;
             place-items: center;
-            min-height: 100vh;
-            margin: 0;
-            padding: 20px;
+            background: linear-gradient(135deg, #6366f1, #22d3ee);
+            box-shadow: 0 8px 20px rgba(99, 102, 241, .5);
+        }
+
+        .brand-mark svg { width: 21px; height: 21px; stroke: #fff; }
+        .brand .flow { color: #7dd3fc; }
+
+        .hero h2 {
+            font-size: clamp(28px, 3.2vw, 42px);
+            line-height: 1.15;
+            letter-spacing: -.025em;
+            margin: 0 0 16px;
+            color: #fff;
+            max-width: 520px;
+        }
+
+        .hero p { color: #aebbd3; line-height: 1.7; max-width: 460px; margin: 0; }
+
+        .features { display: grid; gap: 14px; margin-top: 32px; }
+
+        .feature {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #d3dcf0;
+        }
+
+        .feature i {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            background: rgba(255, 255, 255, .07);
+            border: 1px solid rgba(255, 255, 255, .1);
+            font-style: normal;
+        }
+
+        .feature svg { width: 17px; height: 17px; stroke: #a5b4fc; }
+
+        .hero-foot { font-size: 12px; color: #7f90ad; }
+
+        /* ----- Panneau droit (formulaire) ----- */
+        .panel {
+            display: grid;
+            place-items: center;
+            padding: 32px 20px;
         }
 
         .box {
-            background: white;
-            border: 1px solid #e5ebf3;
-            border-radius: 20px;
-            padding: 34px;
-            width: min(410px, 90vw);
-            box-shadow: 0 15px 40px #13243c10;
+            width: min(410px, 100%);
         }
 
-        .logo {
-            font-size: 22px;
-            font-weight: 800;
-            color: #16243c;
-        }
-
-        .logo span {
-            color: #2563eb;
-        }
+        .mobile-brand { display: none; }
 
         h1 {
-            font-size: 24px;
-            color: #16243c;
-            margin-top: 28px;
-            margin-bottom: 8px;
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            margin: 0 0 8px;
         }
 
         .description {
-            color: #64748b;
-            font-size: 14px;
+            color: var(--muted);
+            font-size: 14.5px;
             line-height: 1.6;
+            margin: 0 0 8px;
         }
 
         label {
             display: block;
             font-size: 13px;
             font-weight: 600;
-            margin: 18px 0 7px;
-            color: #334155;
+            margin: 20px 0 7px;
+            color: #3b4a63;
+        }
+
+        .field { position: relative; }
+
+        .field svg {
+            position: absolute;
+            left: 13px;
+            top: 50%;
+            width: 18px;
+            height: 18px;
+            stroke: #94a3b8;
+            transform: translateY(-50%);
+            pointer-events: none;
         }
 
         input {
             width: 100%;
-            padding: 12px;
-            border: 1px solid #dbe3ef;
-            border-radius: 9px;
+            padding: 13px 14px 13px 42px;
+            border: 1px solid var(--line);
+            border-radius: 11px;
+            font: inherit;
             font-size: 14px;
+            background: #fff;
             outline: none;
+            transition: border-color .15s, box-shadow .15s;
         }
 
+        input::placeholder { color: #a3afc3; }
+
         input:focus {
-            border-color: #2563eb;
-            box-shadow: 0 0 0 3px #2563eb18;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, .14);
         }
 
         button {
-            margin-top: 22px;
-            background: #2563eb;
+            margin-top: 26px;
+            background: var(--primary);
             color: white;
             border: 0;
-            border-radius: 9px;
-            padding: 13px;
+            border-radius: 11px;
+            padding: 14px;
             width: 100%;
-            font-weight: 700;
-            font-size: 14px;
+            font: 700 14px 'Inter', sans-serif;
             cursor: pointer;
+            box-shadow: 0 6px 16px rgba(79, 70, 229, .32), inset 0 1px 0 rgba(255, 255, 255, .15);
+            transition: background .15s, transform .1s, box-shadow .15s;
         }
 
-        button:hover {
-            background: #1d4ed8;
-        }
+        button:hover { background: var(--primary-600); box-shadow: 0 8px 20px rgba(79, 70, 229, .4); }
+        button:active { transform: translateY(1px); }
 
         .error {
-            background: #fee2e2;
+            background: #fef2f2;
             color: #991b1b;
-            padding: 12px;
-            border-radius: 8px;
+            border: 1px solid #fecaca;
+            padding: 12px 14px;
+            border-radius: 10px;
             font-size: 13px;
-            margin-top: 15px;
+            font-weight: 500;
+            margin-top: 18px;
         }
 
         .errorlist {
@@ -108,72 +220,125 @@
             font-size: 13px;
             padding-left: 20px;
         }
+
+        .secure {
+            margin-top: 22px;
+            text-align: center;
+            font-size: 12px;
+            color: #8a98ae;
+        }
+
+        @media (max-width: 900px) {
+            body { grid-template-columns: 1fr; }
+            .hero { display: none; }
+            .mobile-brand {
+                display: flex;
+                align-items: center;
+                gap: 11px;
+                font-weight: 800;
+                font-size: 20px;
+                margin-bottom: 28px;
+            }
+            .mobile-brand .brand-mark { width: 38px; height: 38px; }
+            .mobile-brand .flow { color: var(--primary); }
+        }
     </style>
 </head>
 
 <body>
 
-    <div class="box">
-
-        <div class="logo">
-            ⚡ Incident<span>Flow</span>
+    <section class="hero">
+        <div class="brand">
+            <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>
+            <span>Incident<span class="flow">Flow</span></span>
         </div>
 
-        <h1>Bienvenue</h1>
+        <div>
+            <h2>Supervisez vos incidents et vos capteurs IoT en temps réel.</h2>
+            <p>Une plateforme centralisée pour déclarer, suivre et résoudre les incidents, avec le monitoring des mesures de température et d'humidité.</p>
 
-        <p class="description">
-            Connectez-vous à votre espace de supervision.
-        </p>
-
-        {% if form.errors %}
-            <div class="error">
-                Nom d'utilisateur ou mot de passe incorrect.
+            <div class="features">
+                <div class="feature"><i><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg></i>Suivi et accusés de réception des incidents</div>
+                <div class="feature"><i><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></i>Monitoring DHT11 en temps réel</div>
+                <div class="feature"><i><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/></svg></i>Archives et historique consultables</div>
             </div>
-        {% endif %}
+        </div>
 
-        {% if error %}
-            <div class="error">
-                {{ error }}
+        <div class="hero-foot">IncidentFlow · IoT monitoring</div>
+    </section>
+
+    <main class="panel">
+        <div class="box">
+
+            <div class="mobile-brand">
+                <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>
+                <span>Incident<span class="flow">Flow</span></span>
             </div>
-        {% endif %}
 
-        <form method="POST" action="{% url 'login' %}">
-            {% csrf_token %}
+            <h1>Bienvenue</h1>
 
-            {% if next %}
-                <input type="hidden" name="next" value="{{ next }}">
+            <p class="description">
+                Connectez-vous à votre espace de supervision.
+            </p>
+
+            {% if form.errors %}
+                <div class="error">
+                    Nom d'utilisateur ou mot de passe incorrect.
+                </div>
             {% endif %}
 
-            <label for="username">Nom d'utilisateur</label>
+            {% if error %}
+                <div class="error">
+                    {{ error }}
+                </div>
+            {% endif %}
 
-            <input
-                type="text"
-                id="username"
-                name="username"
-                placeholder="Votre nom d'utilisateur"
-                autocomplete="username"
-                required
-                autofocus
-            >
+            <form method="POST" action="{% url 'login' %}">
+                {% csrf_token %}
 
-            <label for="password">Mot de passe</label>
+                {% if next %}
+                    <input type="hidden" name="next" value="{{ next }}">
+                {% endif %}
 
-            <input
-                type="password"
-                id="password"
-                name="password"
-                placeholder="Votre mot de passe"
-                autocomplete="current-password"
-                required
-            >
+                <label for="username">Nom d'utilisateur</label>
 
-            <button type="submit">
-                Se connecter
-            </button>
+                <div class="field">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        placeholder="Votre nom d'utilisateur"
+                        autocomplete="username"
+                        required
+                        autofocus
+                    >
+                </div>
 
-        </form>
+                <label for="password">Mot de passe</label>
 
-    </div>
+                <div class="field">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Votre mot de passe"
+                        autocomplete="current-password"
+                        required
+                    >
+                </div>
+
+                <button type="submit">
+                    Se connecter
+                </button>
+
+            </form>
+
+            <p class="secure">🔒 Connexion sécurisée</p>
+
+        </div>
+    </main>
 
 </body>
 </html>
