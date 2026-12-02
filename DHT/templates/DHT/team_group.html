@@ -1,0 +1,27 @@
+{% extends 'DHT/base.html' %}
+{% block heading %}Groupe des opérateurs{% endblock %}
+{% block subheading %}Espace commun de communication par commentaires{% endblock %}
+{% block content %}
+<div class="card">
+  <h2 class="section-title">Publier un commentaire</h2>
+  <form method="post">
+    {% csrf_token %}
+    <div class="field">{{ form.content }}</div>
+    <button class="btn" style="margin-top:12px">Envoyer le commentaire</button>
+  </form>
+</div>
+<div class="card" style="margin-top:18px">
+  <h2 class="section-title">Discussion commune</h2>
+  {% for comment in comments %}
+    <div class="comment">
+      <span class="avatar">{{ comment.author.username|slice:":1"|upper }}</span>
+      <div>
+        <div class="comment-meta"><strong>{{ comment.author.get_full_name|default:comment.author.username }}</strong> · {{ comment.created_at|date:'d/m/Y H:i' }}</div>
+        <div>{{ comment.content|linebreaksbr }}</div>
+      </div>
+    </div>
+  {% empty %}
+    <p class="empty">Aucun commentaire pour le moment.</p>
+  {% endfor %}
+</div>
+{% endblock %}

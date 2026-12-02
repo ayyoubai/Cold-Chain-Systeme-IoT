@@ -1,17 +1,16 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>IoT Dashboard - DHT11</title>
+    <title>Monitoring Lot - Dashboard IoT</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- Bibliothèque Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <style>
@@ -32,24 +31,21 @@
         }
 
         body {
-            font-family: Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+            font-family: Inter, system-ui, Arial, sans-serif;
             background: #f5f7fb;
             min-height: 100vh;
             color: var(--ink);
             font-size: 14px;
-            -webkit-font-smoothing: antialiased;
         }
 
-        /* ---------- Barre de navigation ---------- */
+        /* NAVIGATION */
 
         .topnav {
             position: sticky;
             top: 0;
             z-index: 50;
             background: rgba(13, 23, 48, .96);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-            border-bottom: 1px solid rgba(255, 255, 255, .06);
+            border-bottom: 1px solid rgba(255,255,255,.06);
         }
 
         .topnav-inner {
@@ -66,11 +62,10 @@
             display: flex;
             align-items: center;
             gap: 11px;
-            color: #fff;
+            color: white;
             font-weight: 800;
             font-size: 18px;
             text-decoration: none;
-            letter-spacing: -.01em;
         }
 
         .brand-mark {
@@ -80,11 +75,13 @@
             display: grid;
             place-items: center;
             background: linear-gradient(135deg, #6366f1, #22d3ee);
-            box-shadow: 0 6px 16px rgba(99, 102, 241, .45);
+            color: white;
+            font-size: 20px;
         }
 
-        .brand-mark svg { width: 18px; height: 18px; stroke: #fff; }
-        .brand .flow { color: #7dd3fc; }
+        .brand .flow {
+            color: #7dd3fc;
+        }
 
         .navlinks {
             display: flex;
@@ -95,16 +92,17 @@
             color: #aebbd3;
             text-decoration: none;
             font-size: 13px;
-            font-weight: 500;
             padding: 8px 13px;
             border-radius: 9px;
-            transition: background .15s, color .15s;
         }
 
-        .navlinks a:hover { background: rgba(255, 255, 255, .07); color: #fff; }
-        .navlinks a.active { background: rgba(99, 102, 241, .22); color: #fff; font-weight: 600; }
+        .navlinks a:hover,
+        .navlinks a.active {
+            background: rgba(99,102,241,.22);
+            color: white;
+        }
 
-        /* ---------- Page ---------- */
+        /* DASHBOARD */
 
         .dashboard {
             max-width: 1150px;
@@ -132,14 +130,14 @@
         h1 {
             font-size: 30px;
             font-weight: 800;
-            letter-spacing: -.02em;
             margin-bottom: 6px;
-            color: var(--ink);
         }
 
         .description {
             color: var(--muted);
         }
+
+        /* CONNECTION */
 
         .connection {
             display: flex;
@@ -147,10 +145,8 @@
             gap: 10px;
             background: white;
             border: 1px solid var(--line);
-            box-shadow: 0 1px 2px rgba(15, 28, 51, .04), 0 1px 3px rgba(15, 28, 51, .05);
             padding: 10px 18px;
             border-radius: 30px;
-            font-size: 13px;
             font-weight: 600;
         }
 
@@ -159,25 +155,19 @@
             height: 10px;
             background: orange;
             border-radius: 50%;
-            box-shadow: 0 0 0 4px rgba(245, 158, 11, .18);
         }
 
         .status-dot.online {
             background: #16a34a;
-            box-shadow: 0 0 0 4px rgba(22, 163, 74, .18);
-            animation: pulse 2s infinite;
+            box-shadow: 0 0 0 4px rgba(22,163,74,.18);
         }
 
         .status-dot.offline {
             background: #dc2626;
-            box-shadow: 0 0 0 4px rgba(220, 38, 38, .18);
+            box-shadow: 0 0 0 4px rgba(220,38,38,.18);
         }
 
-        @keyframes pulse {
-            0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, .5); }
-            70% { box-shadow: 0 0 0 9px rgba(22, 163, 74, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); }
-        }
+        /* CARTES */
 
         .cards-container {
             display: grid;
@@ -192,8 +182,9 @@
             padding: 28px;
             border-radius: 20px;
             border: 1px solid var(--line);
-            box-shadow: 0 4px 12px rgba(15, 28, 51, .04), 0 14px 32px rgba(15, 28, 51, .05);
-            transition: transform .25s, box-shadow .25s, border-color .25s;
+            box-shadow: 0 4px 12px rgba(15,28,51,.04),
+                        0 14px 32px rgba(15,28,51,.05);
+            transition: .25s;
             cursor: pointer;
         }
 
@@ -204,11 +195,11 @@
             right: 0;
             top: 0;
             height: 4px;
-            background: linear-gradient(90deg, var(--temp), #fb923c);
+            background: linear-gradient(90deg,var(--temp),#fb923c);
         }
 
         .humidity-card::before {
-            background: linear-gradient(90deg, var(--hum), #38bdf8);
+            background: linear-gradient(90deg,var(--hum),#38bdf8);
         }
 
         .sensor-card::after {
@@ -228,11 +219,15 @@
             background: #e0f2fe;
         }
 
-        .sensor-card > * { position: relative; z-index: 1; }
+        .sensor-card > * {
+            position: relative;
+            z-index: 1;
+        }
 
         .sensor-card:hover {
             transform: translateY(-4px);
-            box-shadow: 0 8px 18px rgba(15, 28, 51, .06), 0 22px 44px rgba(15, 28, 51, .09);
+            box-shadow: 0 8px 18px rgba(15,28,51,.06),
+                        0 22px 44px rgba(15,28,51,.09);
         }
 
         .card-header {
@@ -262,7 +257,6 @@
 
         .card-header h2 {
             font-size: 18px;
-            font-weight: 700;
             margin-bottom: 3px;
         }
 
@@ -308,7 +302,6 @@
         .footer-label {
             color: #94a3b8;
             font-size: 12px;
-            font-weight: 500;
         }
 
         .measurement-time {
@@ -316,12 +309,16 @@
             font-size: 14px;
             font-weight: 600;
             color: var(--ink-2);
-            font-variant-numeric: tabular-nums;
+        }
+
+        .measurement-age {
+            margin-top: 5px;
+            font-size: 12px;
+            color: #8a98ae;
         }
 
         .measurement-icon {
             font-size: 22px;
-            opacity: .8;
         }
 
         .tap-hint {
@@ -333,15 +330,18 @@
             font-weight: 600;
             color: var(--primary);
             opacity: 0;
-            transform: translateX(-4px);
-            transition: opacity .2s, transform .2s;
+            transition: .2s;
         }
 
-        .sensor-card:hover .tap-hint { opacity: 1; transform: none; }
+        .sensor-card:hover .tap-hint {
+            opacity: 1;
+        }
+
+        /* INFORMATIONS */
 
         .information {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(3,1fr);
             gap: 18px;
             margin-top: 28px;
         }
@@ -354,7 +354,6 @@
             border: 1px solid var(--line);
             padding: 18px 20px;
             border-radius: 16px;
-            box-shadow: 0 1px 2px rgba(15, 28, 51, .04), 0 1px 3px rgba(15, 28, 51, .05);
         }
 
         .info-icon {
@@ -365,12 +364,10 @@
             display: grid;
             place-items: center;
             font-size: 21px;
-            flex: none;
         }
 
         .info-item h3 {
             font-size: 12px;
-            font-weight: 600;
             color: var(--muted);
             margin-bottom: 3px;
         }
@@ -385,21 +382,17 @@
             margin-top: 28px;
             color: #8a98ae;
             font-size: 12.5px;
-            font-weight: 500;
         }
 
-        /* =================================
-           FENETRE DU GRAPHIQUE
-        ================================= */
+        /* FENÊTRE DU GRAPHIQUE */
 
         .chart-modal {
             display: none;
             position: fixed;
             z-index: 1000;
             inset: 0;
-            background: rgba(10, 18, 38, 0.65);
+            background: rgba(10,18,38,.65);
             backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
             justify-content: center;
             align-items: center;
             padding: 20px;
@@ -410,16 +403,21 @@
             animation: fadeIn .2s ease;
         }
 
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
 
         .chart-container {
             background: white;
             width: 100%;
             max-width: 950px;
+            max-height: 90vh;
+            overflow-y: auto;
             padding: 28px;
             border-radius: 22px;
             position: relative;
-            box-shadow: 0 30px 80px rgba(0, 0, 0, .35);
+            box-shadow: 0 30px 80px rgba(0,0,0,.35);
         }
 
         .chart-header {
@@ -432,7 +430,6 @@
 
         .chart-header h2 {
             font-size: 20px;
-            font-weight: 700;
             color: var(--ink);
         }
 
@@ -445,12 +442,62 @@
             border-radius: 11px;
             font-size: 24px;
             cursor: pointer;
-            transition: background .15s;
+            flex-shrink: 0;
         }
 
         .close-chart:hover {
             background: #fee2e2;
             color: #b91c1c;
+        }
+
+        /* FILTRES DANS LA FENÊTRE UNIQUEMENT */
+
+        .measurement-filters {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: end;
+            gap: 12px;
+            margin-bottom: 22px;
+            padding: 16px 18px;
+            background: white;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+        }
+
+        .measurement-filters label {
+            display: grid;
+            gap: 6px;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .measurement-filters input {
+            min-height: 38px;
+            padding: 7px 10px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            color: var(--ink);
+            font: inherit;
+        }
+
+        .filter-button {
+            border: 0;
+            border-radius: 9px;
+            padding: 10px 14px;
+            background: var(--primary);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .filter-button.secondary {
+            background: #eef2ff;
+            color: var(--primary);
+        }
+
+        .filter-button:hover {
+            opacity: .85;
         }
 
         .chart-wrapper {
@@ -466,9 +513,9 @@
             text-align: center;
         }
 
-        @media(max-width: 768px) {
-            .navlinks a:not(.active) { display: none; }
+        /* RESPONSIVE */
 
+        @media(max-width: 768px) {
             .cards-container {
                 grid-template-columns: 1fr;
             }
@@ -485,7 +532,9 @@
                 font-size: 56px;
             }
 
-            .tap-hint { opacity: 1; transform: none; }
+            .tap-hint {
+                opacity: 1;
+            }
 
             .chart-container {
                 padding: 18px;
@@ -494,34 +543,55 @@
             .chart-wrapper {
                 height: 300px;
             }
-
-            .chart-header h2 {
-                font-size: 17px;
-            }
         }
 
+        @media(max-width: 600px) {
+            .measurement-filters {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .measurement-filters label,
+            .measurement-filters input,
+            .measurement-filters button {
+                width: 100%;
+            }
+
+            .topnav-inner {
+                padding: 12px 15px;
+            }
+
+            .dashboard {
+                padding: 25px 15px;
+            }
+        }
     </style>
 </head>
 
 <body>
 
-    <!-- BARRE DE NAVIGATION -->
+    <!-- NAVIGATION -->
+
     <nav class="topnav">
         <div class="topnav-inner">
+
             <a class="brand" href="/">
-                <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>
-                <span>Incident<span class="flow">Flow</span></span>
+                <span class="brand-mark">ϟ</span>
+                <span>Monitoring<span class="flow">Lot</span></span>
             </a>
+
             <div class="navlinks">
                 <a href="/">Dashboard</a>
-                <a href="/incidents/create/">Nouvel incident</a>
-                <a href="/archives/">Archives</a>
                 <a href="/monitoring/" class="active">Monitoring IoT</a>
             </div>
+
         </div>
     </nav>
 
+
     <div class="dashboard">
+
+        <!-- EN-TÊTE -->
 
         <header class="header">
 
@@ -545,9 +615,9 @@
 
         <main>
 
-            <section class="cards-container">
+            <!-- CARTES DES CAPTEURS -->
 
-                <!-- CARTE TEMPERATURE -->
+            <section class="cards-container">
 
                 <article class="sensor-card" id="temperatureCard">
 
@@ -565,13 +635,8 @@
                     </div>
 
                     <div class="value-container">
-
-                        <span class="sensor-value" id="temperatureValue">
-                            --.-
-                        </span>
-
+                        <span class="sensor-value" id="temperatureValue">--.-</span>
                         <span class="unit">°C</span>
-
                     </div>
 
                     <div class="card-footer">
@@ -584,6 +649,10 @@
                             <p class="measurement-time" id="temperatureTime">
                                 En attente...
                             </p>
+
+                            <p class="measurement-age" id="temperatureAge">
+                                En attente...
+                            </p>
                         </div>
 
                         <span class="measurement-icon">⏱️</span>
@@ -594,8 +663,6 @@
 
                 </article>
 
-
-                <!-- CARTE HUMIDITE -->
 
                 <article class="sensor-card humidity-card" id="humidityCard">
 
@@ -613,13 +680,8 @@
                     </div>
 
                     <div class="value-container">
-
-                        <span class="sensor-value" id="humidityValue">
-                            --
-                        </span>
-
+                        <span class="sensor-value" id="humidityValue">--</span>
                         <span class="unit">%</span>
-
                     </div>
 
                     <div class="card-footer">
@@ -630,6 +692,10 @@
                             </span>
 
                             <p class="measurement-time" id="humidityTime">
+                                En attente...
+                            </p>
+
+                            <p class="measurement-age" id="humidityAge">
                                 En attente...
                             </p>
                         </div>
@@ -645,11 +711,12 @@
             </section>
 
 
+            <!-- INFORMATIONS -->
+
             <section class="information">
 
                 <div class="info-item">
                     <span class="info-icon">📡</span>
-
                     <div>
                         <h3>Capteur</h3>
                         <p>DHT11 - ESP8266</p>
@@ -658,7 +725,6 @@
 
                 <div class="info-item">
                     <span class="info-icon">🔄</span>
-
                     <div>
                         <h3>Actualisation</h3>
                         <p>Toutes les 10 secondes</p>
@@ -667,7 +733,6 @@
 
                 <div class="info-item">
                     <span class="info-icon">🗄️</span>
-
                     <div>
                         <h3>Base de données</h3>
                         <p>SQLite - Django</p>
@@ -683,7 +748,7 @@
         </main>
 
 
-        <!-- FENETRE GRAPHIQUE -->
+        <!-- FENÊTRE DU GRAPHIQUE -->
 
         <div class="chart-modal" id="chartModal">
 
@@ -696,6 +761,7 @@
                     </h2>
 
                     <button
+                        type="button"
                         class="close-chart"
                         id="closeChart"
                         aria-label="Fermer le graphique">
@@ -704,10 +770,38 @@
 
                 </div>
 
+
+                <!-- FILTRES : VISIBLES UNIQUEMENT APRÈS LE CLIC SUR UNE CARTE -->
+
+                <section class="measurement-filters" aria-label="Filtrer les mesures">
+
+                    <label>
+                        Date et heure de début
+                        <input type="datetime-local" id="measurementStart">
+                    </label>
+
+                    <label>
+                        Date et heure de fin
+                        <input type="datetime-local" id="measurementEnd">
+                    </label>
+
+                    <button type="button" class="filter-button" id="applyMeasurementFilter">
+                        Appliquer le filtre
+                    </button>
+
+                    <button type="button" class="filter-button secondary" id="resetMeasurementFilter">
+                        Réinitialiser
+                    </button>
+
+                    <button type="button" class="filter-button secondary" id="exportMeasurements">
+                        Exporter CSV
+                    </button>
+
+                </section>
+
+
                 <div class="chart-wrapper">
-
                     <canvas id="sensorChart"></canvas>
-
                 </div>
 
                 <p class="chart-info" id="chartInfo">
@@ -723,40 +817,42 @@
 
     <script>
 
+        // =========================================
+        // CONFIGURATION
+        // =========================================
+
         const API_URL = "/list/";
+        const EXPORT_URL = "/export-csv/";
 
-        const temperatureValue =
-            document.getElementById("temperatureValue");
+        const temperatureValue = document.getElementById("temperatureValue");
+        const humidityValue = document.getElementById("humidityValue");
 
-        const humidityValue =
-            document.getElementById("humidityValue");
+        const temperatureTime = document.getElementById("temperatureTime");
+        const humidityTime = document.getElementById("humidityTime");
 
-        const temperatureTime =
-            document.getElementById("temperatureTime");
+        const temperatureAge = document.getElementById("temperatureAge");
+        const humidityAge = document.getElementById("humidityAge");
 
-        const humidityTime =
-            document.getElementById("humidityTime");
+        const measurementStart = document.getElementById("measurementStart");
+        const measurementEnd = document.getElementById("measurementEnd");
 
-        const connectionStatus =
-            document.getElementById("connectionStatus");
+        const connectionStatus = document.getElementById("connectionStatus");
+        const statusDot = document.getElementById("statusDot");
+        const lastUpdate = document.getElementById("lastUpdate");
 
-        const statusDot =
-            document.getElementById("statusDot");
-
-        const lastUpdate =
-            document.getElementById("lastUpdate");
-
-
-        // =================================
-        // HISTORIQUE DES MESURES
-        // =================================
+        const chartModal = document.getElementById("chartModal");
+        const closeChart = document.getElementById("closeChart");
 
         let sensorHistory = [];
-
         let sensorChart = null;
+        let latestMeasurementDate = null;
+        let currentChartType = null;
 
 
-        // Formater la date et l'heure
+        // =========================================
+        // FORMATAGE DES DATES
+        // =========================================
+
         function formatDate(dateValue) {
 
             const date = new Date(dateValue);
@@ -775,11 +871,70 @@
                 second: "2-digit",
                 hour12: false
             });
-
         }
 
 
-        // État de connexion
+        function formatMeasurementAge(dateValue) {
+
+            const date = new Date(dateValue);
+
+            if (isNaN(date.getTime())) {
+                return "Âge indisponible";
+            }
+
+            const seconds = Math.max(
+                0,
+                Math.floor((Date.now() - date.getTime()) / 1000)
+            );
+
+            if (seconds < 5) {
+                return "Reçue à l'instant";
+            }
+
+            if (seconds < 60) {
+                return "Reçue il y a " + seconds + " seconde(s)";
+            }
+
+            const minutes = Math.floor(seconds / 60);
+
+            if (minutes < 60) {
+                return "Reçue il y a " + minutes + " minute(s)";
+            }
+
+            const hours = Math.floor(minutes / 60);
+
+            if (hours < 24) {
+
+                const rest = minutes % 60;
+
+                return rest
+                    ? "Reçue il y a " + hours + " h " + rest + " min"
+                    : "Reçue il y a " + hours + " heure(s)";
+            }
+
+            const days = Math.floor(hours / 24);
+
+            return "Reçue il y a " + days + " jour(s)";
+        }
+
+
+        function updateMeasurementAge() {
+
+            if (!latestMeasurementDate) {
+                return;
+            }
+
+            const text = formatMeasurementAge(latestMeasurementDate);
+
+            temperatureAge.textContent = text;
+            humidityAge.textContent = text;
+        }
+
+
+        // =========================================
+        // ÉTAT DE CONNEXION
+        // =========================================
+
         function setConnectionStatus(connected) {
 
             if (connected) {
@@ -795,15 +950,13 @@
 
                 statusDot.classList.remove("online");
                 statusDot.classList.add("offline");
-
             }
-
         }
 
 
-        // =================================
-        // RECUPERATION DES DONNEES DJANGO
-        // =================================
+        // =========================================
+        // RÉCUPÉRER LES MESURES DEPUIS DJANGO
+        // =========================================
 
         async function loadSensorData() {
 
@@ -829,40 +982,43 @@
                     temperatureTime.textContent = "Aucune mesure";
                     humidityTime.textContent = "Aucune mesure";
 
+                    temperatureAge.textContent = "Aucune mesure";
+                    humidityAge.textContent = "Aucune mesure";
+
+                    latestMeasurementDate = null;
+
                     setConnectionStatus(true);
 
-                    lastUpdate.textContent =
-                        "Aucune donnée disponible.";
+                    lastUpdate.textContent = "Aucune donnée disponible.";
 
                     return;
                 }
 
-                // Conserver toutes les mesures enregistrées
                 sensorHistory = result.data;
 
-                // Première mesure = dernière mesure enregistrée
+                // La première mesure est supposée être la plus récente.
                 const latestMeasurement = result.data[0];
 
                 const temperature = latestMeasurement.temp;
                 const humidity = latestMeasurement.hum;
                 const date = latestMeasurement.dt;
 
-                // Afficher température
                 temperatureValue.textContent =
                     temperature !== null && temperature !== undefined
                         ? Number(temperature).toFixed(1)
                         : "--.-";
 
-                // Afficher humidité
                 humidityValue.textContent =
                     humidity !== null && humidity !== undefined
                         ? Number(humidity).toFixed(1)
                         : "--";
 
-                // Afficher la date et l'heure de la mesure
                 temperatureTime.textContent = formatDate(date);
-
                 humidityTime.textContent = formatDate(date);
+
+                latestMeasurementDate = date;
+
+                updateMeasurementAge();
 
                 setConnectionStatus(true);
 
@@ -881,19 +1037,74 @@
 
                 lastUpdate.textContent =
                     "Impossible de récupérer les données du serveur.";
-
             }
-
         }
 
 
-        // =================================
+        // =========================================
+        // RÉCUPÉRER LES MESURES FILTRÉES
+        // =========================================
+
+        function getFilteredMeasurements() {
+
+            const start = measurementStart.value
+                ? new Date(measurementStart.value).getTime()
+                : null;
+
+            const end = measurementEnd.value
+                ? new Date(measurementEnd.value).getTime()
+                : null;
+
+            return sensorHistory.filter(item => {
+
+                const timestamp = new Date(item.dt).getTime();
+
+                if (!Number.isFinite(timestamp)) {
+                    return false;
+                }
+
+                if (start !== null && timestamp < start) {
+                    return false;
+                }
+
+                if (end !== null && timestamp > end) {
+                    return false;
+                }
+
+                return true;
+            });
+        }
+
+
+        // =========================================
+        // VÉRIFIER LES DATES DU FILTRE
+        // =========================================
+
+        function validateMeasurementDates() {
+
+            if (
+                measurementStart.value &&
+                measurementEnd.value &&
+                new Date(measurementEnd.value) < new Date(measurementStart.value)
+            ) {
+
+                alert("La date de fin doit être après la date de début.");
+
+                return false;
+            }
+
+            return true;
+        }
+
+
+        // =========================================
         // AFFICHER LE GRAPHIQUE
-        // =================================
+        // =========================================
 
         function showChart(type) {
 
-            // Vérifier si les données existent
+            currentChartType = type;
+
             if (!sensorHistory || sensorHistory.length === 0) {
 
                 alert("Aucune mesure enregistrée dans la base de données !");
@@ -901,48 +1112,51 @@
                 return;
             }
 
-            // Trier les données par date :
-            // de la plus ancienne à la plus récente
+            const field = type === "temperature" ? "temp" : "hum";
 
-            const measurements = [...sensorHistory]
-                .filter(item =>
-                    item.dt &&
-                    item[type === "temperature" ? "temp" : "hum"] !== null &&
-                    item[type === "temperature" ? "temp" : "hum"] !== undefined &&
-                    !isNaN(Number(item[type === "temperature" ? "temp" : "hum"])) &&
-                    !isNaN(new Date(item.dt).getTime())
-                )
+            const measurements = getFilteredMeasurements()
+                .filter(item => {
+
+                    const value = item[field];
+
+                    return (
+                        item.dt &&
+                        value !== null &&
+                        value !== undefined &&
+                        Number.isFinite(Number(value)) &&
+                        Number.isFinite(new Date(item.dt).getTime())
+                    );
+
+                })
                 .sort((a, b) =>
                     new Date(a.dt) - new Date(b.dt)
                 );
 
+
             if (measurements.length === 0) {
 
-                alert("Aucune mesure valide disponible pour ce graphique.");
+                alert("Aucune mesure valide pour cette période.");
 
                 return;
             }
 
             const isTemperature = type === "temperature";
 
-            // Récupérer les valeurs
             const values = measurements.map(item =>
-                Number(isTemperature ? item.temp : item.hum)
+                Number(item[field])
             );
 
-            // Récupérer les dates déjà enregistrées
             const dates = measurements.map(item =>
                 formatDate(item.dt)
             );
 
-            // Couleurs
             const color = isTemperature ? "#ea580c" : "#0284c7";
 
             const backgroundColor = isTemperature
-                ? "rgba(234, 88, 12, 0.12)"
-                : "rgba(2, 132, 199, 0.12)";
+                ? "rgba(234,88,12,0.12)"
+                : "rgba(2,132,199,0.12)";
 
-            // Titre
+
             document.getElementById("chartTitle").textContent =
                 isTemperature
                     ? "🌡️ Historique de température"
@@ -952,21 +1166,23 @@
                 measurements.length +
                 " mesures enregistrées dans SQLite";
 
-            // Afficher la fenêtre
-            document.getElementById("chartModal")
-                .classList.add("active");
 
-            // Détruire l'ancien graphique
+            // Ouvrir la fenêtre qui contient les filtres et le graphique.
+            chartModal.classList.add("active");
+
+
+            // Détruire le graphique précédent.
             if (sensorChart !== null) {
 
                 sensorChart.destroy();
-
+                sensorChart = null;
             }
 
-            // Créer le graphique
+
             const ctx = document.getElementById("sensorChart");
 
-            // Dégradé sous la courbe (affichage uniquement)
+
+            // Dégradé sous la courbe.
             const gradientFill = function(context) {
 
                 const chart = context.chart;
@@ -977,15 +1193,18 @@
                 }
 
                 const gradient = chart.ctx.createLinearGradient(
-                    0, area.top, 0, area.bottom
+                    0,
+                    area.top,
+                    0,
+                    area.bottom
                 );
 
                 gradient.addColorStop(0, color + "55");
                 gradient.addColorStop(1, color + "00");
 
                 return gradient;
-
             };
+
 
             sensorChart = new Chart(ctx, {
 
@@ -1004,38 +1223,28 @@
                         data: values,
 
                         borderColor: color,
-
                         backgroundColor: gradientFill,
 
                         borderWidth: 3,
-
                         fill: true,
-
                         tension: 0.4,
 
-                        // Points discrets (visibles au survol)
                         pointRadius: measurements.length > 40 ? 0 : 4,
-
                         pointHoverRadius: 7,
 
                         pointBackgroundColor: "#ffffff",
-
                         pointBorderColor: color,
-
                         pointBorderWidth: 3,
 
                         pointHoverBackgroundColor: color,
-
                         pointHoverBorderColor: "#ffffff"
-
                     }]
-
                 },
+
 
                 options: {
 
                     responsive: true,
-
                     maintainAspectRatio: false,
 
                     animation: {
@@ -1051,17 +1260,14 @@
                     plugins: {
 
                         legend: {
+
                             display: true,
+
                             labels: {
                                 usePointStyle: true,
                                 pointStyle: "circle",
                                 boxWidth: 8,
-                                color: "#3b4a63",
-                                font: {
-                                    family: "Inter, sans-serif",
-                                    size: 12,
-                                    weight: "600"
-                                }
+                                color: "#3b4a63"
                             }
                         },
 
@@ -1073,27 +1279,16 @@
                             padding: 12,
                             cornerRadius: 10,
                             displayColors: false,
-                            titleFont: {
-                                family: "Inter, sans-serif",
-                                weight: "600",
-                                size: 12
-                            },
-                            bodyFont: {
-                                family: "Inter, sans-serif",
-                                size: 13
-                            },
 
                             callbacks: {
 
                                 title: function(items) {
                                     return items[0].label;
                                 }
-
                             }
-
                         }
-
                     },
+
 
                     scales: {
 
@@ -1103,31 +1298,18 @@
                                 display: false
                             },
 
-                            border: {
-                                display: false
-                            },
-
                             ticks: {
                                 color: "#8a98ae",
                                 maxRotation: 0,
                                 autoSkip: true,
-                                maxTicksLimit: 6,
-                                font: {
-                                    family: "Inter, sans-serif",
-                                    size: 11
-                                }
+                                maxTicksLimit: 6
                             },
 
                             title: {
                                 display: true,
                                 text: "Date et heure",
-                                color: "#8a98ae",
-                                font: {
-                                    family: "Inter, sans-serif",
-                                    size: 12
-                                }
+                                color: "#8a98ae"
                             }
-
                         },
 
                         y: {
@@ -1135,20 +1317,11 @@
                             beginAtZero: false,
 
                             grid: {
-                                color: "#eef1f7",
-                                borderDash: [4, 4]
-                            },
-
-                            border: {
-                                display: false
+                                color: "#eef1f7"
                             },
 
                             ticks: {
-                                color: "#8a98ae",
-                                font: {
-                                    family: "Inter, sans-serif",
-                                    size: 11
-                                }
+                                color: "#8a98ae"
                             },
 
                             title: {
@@ -1157,102 +1330,148 @@
 
                                 color: "#8a98ae",
 
-                                font: {
-                                    family: "Inter, sans-serif",
-                                    size: 12
-                                },
-
                                 text: isTemperature
                                     ? "Température (°C)"
                                     : "Humidité (%)"
-
                             }
-
                         }
-
                     }
-
                 }
-
             });
-
         }
 
 
-        // =================================
-        // EVENEMENTS DES CARTES
-        // =================================
+        // =========================================
+        // CLIC SUR LES CARTES
+        // =========================================
 
-        // Clic sur température
-        document.getElementById("temperatureCard")
+        document
+            .getElementById("temperatureCard")
             .addEventListener("click", function() {
+
+                // Réinitialiser les dates à chaque ouverture.
+                measurementStart.value = "";
+                measurementEnd.value = "";
 
                 showChart("temperature");
-
             });
 
 
-        // Clic sur humidité
-        document.getElementById("humidityCard")
+        document
+            .getElementById("humidityCard")
             .addEventListener("click", function() {
 
-                showChart("humidity");
+                // Réinitialiser les dates à chaque ouverture.
+                measurementStart.value = "";
+                measurementEnd.value = "";
 
+                showChart("humidity");
             });
 
 
-        // =================================
-        // FERMER LE GRAPHIQUE
-        // =================================
+        // =========================================
+        // APPLIQUER LE FILTRE
+        // =========================================
 
-        const chartModal =
-            document.getElementById("chartModal");
+        document
+            .getElementById("applyMeasurementFilter")
+            .addEventListener("click", function() {
 
-        const closeChart =
-            document.getElementById("closeChart");
+                if (!validateMeasurementDates()) {
+                    return;
+                }
+
+                if (currentChartType) {
+                    showChart(currentChartType);
+                }
+            });
 
 
-        // Bouton fermer
+        // =========================================
+        // RÉINITIALISER LE FILTRE
+        // =========================================
+
+        document
+            .getElementById("resetMeasurementFilter")
+            .addEventListener("click", function() {
+
+                measurementStart.value = "";
+                measurementEnd.value = "";
+
+                if (currentChartType) {
+                    showChart(currentChartType);
+                }
+            });
+
+
+        // =========================================
+        // EXPORTER CSV
+        // =========================================
+
+        document
+            .getElementById("exportMeasurements")
+            .addEventListener("click", function() {
+
+                if (!validateMeasurementDates()) {
+                    return;
+                }
+
+                const params = new URLSearchParams();
+
+                if (measurementStart.value) {
+                    params.set("start", measurementStart.value);
+                }
+
+                if (measurementEnd.value) {
+                    params.set("end", measurementEnd.value);
+                }
+
+                window.location.href =
+                    EXPORT_URL + "?" + params.toString();
+            });
+
+
+        // =========================================
+        // FERMER LA FENÊTRE
+        // =========================================
+
         closeChart.addEventListener("click", function() {
 
             chartModal.classList.remove("active");
-
         });
 
 
-        // Cliquer à l'extérieur du graphique
+        // Fermer en cliquant à l'extérieur.
         chartModal.addEventListener("click", function(event) {
 
             if (event.target === chartModal) {
 
                 chartModal.classList.remove("active");
-
             }
-
         });
 
 
-        // Fermer avec la touche Echap
+        // Fermer avec Échap.
         document.addEventListener("keydown", function(event) {
 
             if (event.key === "Escape") {
 
                 chartModal.classList.remove("active");
-
             }
-
         });
 
 
-        // =================================
-        // DEMARRAGE
-        // =================================
+        // =========================================
+        // DÉMARRAGE
+        // =========================================
 
-        // Première récupération
         loadSensorData();
 
-        // Actualisation toutes les 10 secondes
+        // Actualisation des mesures toutes les 10 secondes.
         setInterval(loadSensorData, 10000);
+
+        // Actualisation de l'âge chaque seconde.
+        setInterval(updateMeasurementAge, 1000);
 
     </script>
 

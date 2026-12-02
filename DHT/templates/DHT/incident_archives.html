@@ -1,29 +1,187 @@
-{% extends 'DHT/base.html' %}{% block heading %}Archives des incidents{% endblock %}{% block subheading %}Historique des incidents clôturés ou archivés{% endblock %}{% block content %}
+
+{% extends 'DHT/base.html' %}
+
+{% block heading %}
+Archives des incidents
+{% endblock %}
+
+{% block subheading %}
+Historique des incidents résolus ou archivés
+{% endblock %}
+
+{% block content %}
+
 <div class="card">
-  <form method="get" class="filters" style="margin-bottom:20px">
-    <label>Date de début<input class="input" type="date" name="start" value="{{ start }}"></label>
-    <label>Date de fin<input class="input" type="date" name="end" value="{{ end }}"></label>
-    <button class="btn">Filtrer</button>
-    <a class="btn secondary" href="{% url 'incident-archives' %}">Réinitialiser</a>
-  </form>
-  <div class="table-wrap">
-    <table class="table">
-      <thead><tr><th>Référence</th><th>Incident</th><th>Gravité</th><th>Statut</th><th>Créé le</th><th>Archivé le</th><th>Responsable</th></tr></thead>
-      <tbody>
-      {% for incident in incidents %}
-        <tr>
-          <td><span class="ref">INC-{{ incident.id }}</span></td>
-          <td><a href="{% url 'incident-detail' incident.id %}">{{ incident.title|truncatechars:55 }}</a></td>
-          <td><span class="badge severity-{{ incident.severity }}">{{ incident.get_severity_display }}</span></td>
-          <td>{{ incident.get_status_display }}</td>
-          <td class="muted">{{ incident.created_at|date:'d/m/Y H:i' }}</td>
-          <td class="muted">{{ incident.archived_at|date:'d/m/Y H:i'|default:'—' }}</td>
-          <td>{{ incident.assigned_to|default:'—' }}</td>
-        </tr>
-      {% empty %}
-        <tr><td colspan="7" class="empty">Aucun incident archivé.</td></tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</div>{% endblock %}
+
+    <!-- FILTRES -->
+
+    <form method="get"
+          class="filters"
+          style="margin-bottom:20px">
+
+        <label>
+            Date de début
+
+            <input
+                class="input"
+                type="date"
+                name="start"
+                value="{{ start }}">
+        </label>
+
+        <label>
+            Date de fin
+
+            <input
+                class="input"
+                type="date"
+                name="end"
+                value="{{ end }}">
+        </label>
+
+        <button class="btn" type="submit">
+            Filtrer
+        </button>
+
+        <a class="btn secondary"
+           href="{% url 'incident-archives' %}">
+
+            Réinitialiser
+
+        </a>
+
+    </form>
+
+
+    <!-- NOMBRE D'INCIDENTS -->
+
+    <div style="margin-bottom:18px">
+
+        <h3>
+            Total des incidents archivés :
+            {{ total }}
+        </h3>
+
+    </div>
+
+
+    <!-- TABLEAU DES ARCHIVES -->
+
+    <div class="table-wrap">
+
+        <table class="table">
+
+            <thead>
+
+                <tr>
+                    <th>Référence</th>
+                    <th>Incident</th>
+                    <th>Gravité</th>
+                    <th>Statut</th>
+                    <th>Date de détection</th>
+                    <th>Date de résolution</th>
+                    <th>Date d'archivage</th>
+                    <th>Responsable</th>
+                    <th>Journal</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for incident in incidents %}
+
+                <tr>
+
+                    <td>
+                        <span class="ref">
+                            INC-{{ incident.id }}
+                        </span>
+                    </td>
+
+                    <td>
+                        {{ incident.title|truncatechars:45 }}
+                    </td>
+
+                    <td>
+                        <span class="badge severity-{{ incident.severity }}">
+                            {{ incident.get_severity_display }}
+                        </span>
+                    </td>
+
+                    <td>
+                        <span class="badge status-{{ incident.status }}">
+                            {{ incident.get_status_display }}
+                        </span>
+                    </td>
+
+                    <td class="muted">
+                        {{ incident.created_at|date:'d/m/Y H:i:s' }}
+                    </td>
+
+                    <td class="muted">
+
+                        {% if incident.resolved_at %}
+                            {{ incident.resolved_at|date:'d/m/Y H:i:s' }}
+                        {% else %}
+                            —
+                        {% endif %}
+
+                    </td>
+
+                    <td class="muted">
+
+                        {% if incident.archived_at %}
+                            {{ incident.archived_at|date:'d/m/Y H:i:s' }}
+                        {% else %}
+                            —
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+                        {{ incident.assigned_to|default:'—' }}
+                    </td>
+
+                    <td>
+
+                        {% if not incident.is_archived %}
+
+                            <a href="{% url 'incident-detail' incident.id %}">
+                                Consulter
+                            </a>
+
+                        {% else %}
+
+                            <span class="muted">
+                                Archivé
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+                {% empty %}
+
+                <tr>
+
+                    <td colspan="9" class="empty">
+                        Aucun incident archivé pour cette période.
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% endblock %}
