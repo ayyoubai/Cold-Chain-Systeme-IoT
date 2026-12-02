@@ -416,10 +416,10 @@ def resolve_incident(request, pk):
 
 
 # =====================================================
-# 8. ARCHIVES DES INCIDENTS
+# 8. ARCHIVES DES INCIDENTS (OPÉRATEURS UNIQUEMENT)
 # =====================================================
 
-@login_required
+@operator_required
 def archives(request):
 
     incidents = Incident.objects.filter(
@@ -589,7 +589,6 @@ def sensor_dashboard(request):
         open(file_path, 'rb'),
         content_type='text/html'
     )
-
 
 
 # =====================================================

@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="fr">
 <head>
@@ -1026,10 +1025,12 @@ textarea::placeholder {
           <span class="word">Dashboard</span>
         </a>
 
-        <a href="{% url 'incident-archives' %}"
-           class="{% if request.resolver_match.url_name == 'incident-archives' %}active{% endif %}">
-          <span class="word">Archives des incidents</span>
-        </a>
+        {% if not request.user.is_staff %}
+          <a href="{% url 'incident-archives' %}"
+             class="{% if request.resolver_match.url_name == 'incident-archives' %}active{% endif %}">
+            <span class="word">Archives des incidents</span>
+          </a>
+        {% endif %}
 
         {% if request.user.is_staff %}
           <a href="{% url 'operators' %}"

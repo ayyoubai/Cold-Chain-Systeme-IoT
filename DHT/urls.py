@@ -1,22 +1,15 @@
-
 from django.urls import path
 from . import api, views
 
 
 urlpatterns = [
 
-    # ==============================================
     # TABLEAU DE BORD ET AUTHENTIFICATION
-    # ==============================================
-
     path('', views.dashboard, name='incidents-dashboard'),
     path('login/', views.login_view, name='login'),
     path('logout/', views.logout_view, name='logout'),
 
-    # ==============================================
     # JOURNAL DES INCIDENTS
-    # ==============================================
-
     path(
         'incidents/<int:pk>/',
         views.incident_detail,
@@ -35,22 +28,13 @@ urlpatterns = [
         name='incident-resolve'
     ),
 
-    # ==============================================
-    # ARCHIVES DES INCIDENTS
-    # ==============================================
-
+    # ARCHIVES DES INCIDENTS (opérateurs uniquement)
     path('archives/', views.archives, name='incident-archives'),
 
-    # ==============================================
     # GROUPE GÉNÉRAL DES OPÉRATEURS
-    # ==============================================
-
     path('groupe/', views.team_group, name='team-group'),
 
-    # ==============================================
     # GESTION DES OPÉRATEURS
-    # ==============================================
-
     path('operators/', views.operators, name='operators'),
 
     path(
@@ -65,10 +49,7 @@ urlpatterns = [
         name='operator-delete'
     ),
 
-    # ==============================================
     # MONITORING ET EXPORT
-    # ==============================================
-
     path(
         'monitoring/',
         views.sensor_dashboard,
@@ -81,16 +62,10 @@ urlpatterns = [
         name='export-measurements-csv'
     ),
 
-    # ==============================================
     # API DU CAPTEUR DHT11
-    # ==============================================
-
     path('list/', api.Dlist, name='dht-list'),
     path('post/', api.dht_post, name='dht-post'),
 
-    # ==============================================
     # TEST
-    # ==============================================
-
     path('test/', views.test, name='test'),
 ]
