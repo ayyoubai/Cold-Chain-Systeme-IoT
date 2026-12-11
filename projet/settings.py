@@ -207,6 +207,20 @@ TELEGRAM_CHAT_ID = os.getenv('TELEGRAM_CHAT_ID', '')
 
 
 # ==================================================
+# ESCALADE AUTOMATIQUE DES ALERTES
+# ==================================================
+
+# Délai (en secondes) entre deux relances de la chaîne
+# Opérateur 1 -> Opérateurs 1 et 2 -> Opérateurs 1, 2 et 3.
+try:
+    ALERT_REMINDER_DELAY_SECONDS = int(
+        os.getenv('ALERT_REMINDER_DELAY_SECONDS', '60')
+    )
+except ValueError:
+    ALERT_REMINDER_DELAY_SECONDS = 60
+
+
+# ==================================================
 # DEFAULT PRIMARY KEY
 # ==================================================
 

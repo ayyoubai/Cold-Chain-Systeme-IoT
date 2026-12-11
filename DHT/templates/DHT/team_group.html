@@ -1,22 +1,70 @@
 {% extends 'DHT/base.html' %}
+
 {% block heading %}Groupe des opérateurs{% endblock %}
-{% block subheading %}Espace commun de communication par commentaires{% endblock %}
+
+{% block subheading %}
+Espace commun de communication entre opérateurs
+{% endblock %}
+
 {% block content %}
-<div class="card">
-  <h2 class="section-title">Publier un commentaire</h2>
-  <form method="post">
-    {% csrf_token %}
-    <div class="field">{{ form.content }}</div>
-    <button class="btn" style="margin-top:12px">Envoyer le commentaire</button>
-  </form>
+
+<div class="two">
+
+  <div class="card">
+    <h2 class="section-title">Publier un commentaire</h2>
+
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="session_user" value="{{ request.user.pk }}">
+
+      <p class="muted" style="margin:0 0 8px;font-size:12.5px">
+        Vous publiez en tant que
+        <strong>{{ request.user.username }}</strong>
+        {% if request.user.operator_profile.rank %}
+          (Opérateur {{ request.user.operator_profile.rank }})
+        {% endif %}
+      </p>
+
+      <div class="field">{{ form.content }}</div>
+      <button class="btn" style="margin-top:12px">
+        Envoyer le commentaire
+      </button>
+    </form>
+
+    <p class="muted" style="margin-top:12px;font-size:12.5px">
+      Ce fil est commun à tous les opérateurs. Les discussions
+      propres à un incident restent dans le journal de l'incident.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2 class="section-title">Rappel de l'escalade</h2>
+    <p class="muted" style="line-height:1.8">
+      Les alertes automatiques suivent l'ordre
+      <strong>Opérateur 1 → Opérateurs 1 et 2 → Opérateurs 1, 2 et 3</strong>.
+      Le premier opérateur qui accuse réception arrête les relances.
+      Le détail de chaque message est disponible dans le
+      <a href="{% url 'communications' %}">journal de communication</a>.
+    </p>
+  </div>
+
 </div>
+
+
 <div class="card" style="margin-top:18px">
-  <h2 class="section-title">Discussion commune</h2>
+  <div class="alert-banner-head" style="margin-bottom:12px">
+    <h2 class="section-title" style="margin:0">Discussion commune</h2>
+    <span class="muted">{{ comments.count }} message(s)</span>
+  </div>
+
   {% for comment in comments %}
     <div class="comment">
       <span class="avatar">{{ comment.author.username|slice:":1"|upper }}</span>
-      <div>
-        <div class="comment-meta"><strong>{{ comment.author.get_full_name|default:comment.author.username }}</strong> · {{ comment.created_at|date:'d/m/Y H:i' }}</div>
+      <div style="flex:1">
+        <div class="comment-meta">
+          <strong>{{ comment.author.get_full_name|default:comment.author.username }}</strong>
+          · {{ comment.created_at|date:'d/m/Y H:i' }}
+        </div>
         <div>{{ comment.content|linebreaksbr }}</div>
       </div>
     </div>
@@ -24,4 +72,5 @@
     <p class="empty">Aucun commentaire pour le moment.</p>
   {% endfor %}
 </div>
+
 {% endblock %}

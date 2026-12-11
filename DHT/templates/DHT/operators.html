@@ -1,51 +1,147 @@
 {% extends 'DHT/base.html' %}
+
 {% block heading %}Gestion des opérateurs{% endblock %}
-{% block subheading %}Création, modification et suppression des trois comptes opérateurs{% endblock %}
+
+{% block subheading %}
+Comptes, rangs d'appel 1 / 2 / 3 et chaîne d'escalade automatique
+{% endblock %}
+
 {% block content %}
+
+<div class="alert-banner low compact">
+  <div class="alert-banner-title">
+    <span class="alert-icon">ℹ</span>
+    <span>Chaîne d'escalade automatique</span>
+  </div>
+  <div class="alert-message">
+    À chaque alerte : <strong>Opérateur 1</strong> est prévenu, puis relancé.
+    Sans réponse, <strong>Opérateurs 1 et 2</strong> sont prévenus, puis relancés.
+    Sans réponse, <strong>Opérateurs 1, 2 et 3</strong> sont prévenus.
+    Délai actuel entre deux relances :
+    <strong>{{ reminder_delay }} secondes</strong>
+    (modifiable dans <code>.env</code>).
+  </div>
+</div>
+
+
 <div class="card">
-  <h2 class="section-title">Créer un compte opérateur ({{ operators.count }}/3)</h2>
+  <h2 class="section-title">
+    Créer un compte opérateur ({{ operators.count }}/3)
+  </h2>
+
   {% if can_create %}
-  <form method="post">
-    {% csrf_token %}
-    <div class="form-grid">
-      {% for field in form %}
-        <div class="field">
-          <label>{{ field.label }}</label>
-          {{ field }}
-          {% if field.errors %}<div class="form-error">{{ field.errors }}</div>{% endif %}
-        </div>
-      {% endfor %}
-    </div>
-    <button class="btn" style="margin-top:20px">Créer le compte</button>
-  </form>
+    <form method="post">
+      {% csrf_token %}
+
+      <div class="form-grid">
+        {% for field in form %}
+          <div class="field">
+            <label>{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<div class="form-error">{{ field.errors }}</div>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+
+      <p class="muted" style="margin-top:12px;font-size:12.5px">
+        Le rang libre (1, 2 ou 3) est attribué automatiquement à la création.
+        Vous pouvez ensuite le modifier depuis le bouton « Modifier ».
+      </p>
+
+      <button class="btn" style="margin-top:16px">
+        Créer le compte
+      </button>
+    </form>
   {% else %}
-    <div class="alert">Les trois comptes opérateurs sont déjà créés.</div>
+    <div class="alert">
+      Les trois comptes opérateurs sont déjà créés.
+      Supprimez un compte avant d'en créer un autre.
+    </div>
   {% endif %}
 </div>
+
+
 <div class="card" style="margin-top:18px">
-  <h2 class="section-title">Comptes opérateurs</h2>
+
+  <div class="alert-banner-head" style="margin-bottom:14px">
+    <h2 class="section-title" style="margin:0">Comptes opérateurs</h2>
+
+    <a class="btn secondary small" href="{% url 'communications' %}">
+      Journal de communication
+    </a>
+  </div>
+
   <div class="table-wrap">
-    <table class="table">
-      <thead><tr><th>Utilisateur</th><th>Nom</th><th>Email</th><th>État</th><th>Actions</th></tr></thead>
-      <tbody>
-      {% for operator in operators %}
+    <table class="table compact">
+      <thead>
         <tr>
-          <td><strong>{{ operator.username }}</strong></td>
-          <td>{{ operator.get_full_name|default:'—' }}</td>
-          <td class="muted">{{ operator.email|default:'—' }}</td>
-          <td>{% if operator.is_active %}<span class="badge status-resolved">Actif</span>{% else %}<span class="badge severity-high">Désactivé</span>{% endif %}</td>
-          <td><div class="actions">
-            <a class="btn secondary small" href="{% url 'operator-edit' operator.id %}">Modifier</a>
-            <form method="post" action="{% url 'operator-delete' operator.id %}" style="margin:0" onsubmit="return confirm('Supprimer définitivement ce compte opérateur ?')">
-              {% csrf_token %}<button class="btn danger small">Supprimer</button>
-            </form>
-          </div></td>
+          <th>Rang d'appel</th>
+          <th>Opérateur</th>
+          <th>Telegram</th>
+          <th>Actions</th>
         </tr>
-      {% empty %}
-        <tr><td colspan="5" class="empty">Aucun compte opérateur.</td></tr>
-      {% endfor %}
+      </thead>
+
+      <tbody>
+        {% for row in operator_rows %}
+          <tr>
+            <td>
+              {% if row.profile.rank %}
+                <span class="rank-badge rank-{{ row.profile.rank }}">
+                  Opérateur {{ row.profile.rank }}
+                </span>
+              {% else %}
+                <span class="badge severity-medium">Non classé</span>
+              {% endif %}
+            </td>
+
+            <td>
+              <strong>{{ row.user.username }}</strong>
+
+              {% if not row.user.is_active %}
+                <span class="badge severity-high" style="margin-left:6px">Désactivé</span>
+              {% endif %}
+
+              <div class="muted" style="font-size:11.5px;margin-top:2px">
+                {{ row.user.get_full_name|default:'—' }}
+                {% if row.user.email %} · {{ row.user.email }}{% endif %}
+              </div>
+            </td>
+
+            <td class="muted">
+              {% if row.profile.telegram_chat_id %}
+                {{ row.profile.telegram_chat_id }}
+              {% else %}
+                Chat global
+              {% endif %}
+            </td>
+
+            <td>
+              <div class="actions" style="flex-wrap:nowrap">
+                <a class="btn secondary small"
+                   href="{% url 'operator-edit' row.user.id %}">
+                  Modifier
+                </a>
+
+                <form method="post"
+                      action="{% url 'operator-delete' row.user.id %}"
+                      style="margin:0"
+                      onsubmit="return confirm('Supprimer définitivement ce compte opérateur ?')">
+                  {% csrf_token %}
+                  <button class="btn danger small">Supprimer</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="4" class="empty">Aucun compte opérateur.</td>
+          </tr>
+        {% endfor %}
       </tbody>
     </table>
   </div>
+
 </div>
+
 {% endblock %}

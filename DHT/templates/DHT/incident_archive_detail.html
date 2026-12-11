@@ -1,0 +1,217 @@
+{% extends 'DHT/base.html' %}
+
+{% block heading %}
+Archive INC-{{ incident.id }} · {{ incident.title }}
+{% endblock %}
+
+{% block subheading %}
+Consultation en lecture seule d'un incident archivé
+{% endblock %}
+
+{% block content %}
+
+<style>
+.archive-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 20px;
+}
+
+@media(max-width: 1050px) {
+  .archive-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+
+<div class="alert-banner low compact">
+  <div class="alert-banner-title">
+    <span class="alert-icon">🗄</span>
+    <span>Incident archivé</span>
+  </div>
+  <div class="alert-message">
+    Archivé le
+    <strong>{{ incident.archived_at|date:'d/m/Y à H:i:s' }}</strong>.
+    Les données, statistiques et journaux restent consultables,
+    mais aucune action n'est possible.
+  </div>
+</div>
+
+
+<div class="archive-grid">
+
+  <div class="card">
+    <h2 class="section-title">Description</h2>
+    <p class="prose">{{ incident.description|linebreaksbr }}</p>
+
+    <div class="summary-box">
+      <div class="eyebrow">Résumé</div>
+      <p>{{ incident.summary|default:'Résumé non disponible.' }}</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="section-title">Informations</h2>
+
+    <dl class="facts">
+      <div class="fact">
+        <dt>Référence</dt>
+        <dd>INC-{{ incident.id }}</dd>
+      </div>
+      <div class="fact">
+        <dt>Gravité</dt>
+        <dd>
+          <span class="badge severity-{{ incident.severity }}">
+            {{ incident.get_severity_display }}
+          </span>
+        </dd>
+      </div>
+      <div class="fact">
+        <dt>Statut</dt>
+        <dd>
+          <span class="badge status-{{ incident.status }}">
+            {{ incident.get_status_display }}
+          </span>
+        </dd>
+      </div>
+      <div class="fact">
+        <dt>Détection</dt>
+        <dd>{{ incident.created_at|date:'d/m/Y H:i:s' }}</dd>
+      </div>
+      <div class="fact">
+        <dt>Résolution</dt>
+        <dd>
+          {% if incident.resolved_at %}
+            {{ incident.resolved_at|date:'d/m/Y H:i:s' }}
+          {% else %}—{% endif %}
+        </dd>
+      </div>
+      <div class="fact">
+        <dt>Archivage</dt>
+        <dd>{{ incident.archived_at|date:'d/m/Y H:i:s' }}</dd>
+      </div>
+    </dl>
+
+    <a href="{% url 'incident-archives' %}"
+       class="btn secondary block"
+       style="margin-top:16px">
+      ← Retour aux archives
+    </a>
+  </div>
+
+</div>
+
+
+<div class="stat-strip">
+  <div class="stat-card temp">
+    <div class="eyebrow">Température min.</div>
+    <div class="stat-number">
+      {{ statistiques.temperature_min|floatformat:1|default:'—' }}<span class="stat-unit">°C</span>
+    </div>
+  </div>
+  <div class="stat-card temp">
+    <div class="eyebrow">Température max.</div>
+    <div class="stat-number">
+      {{ statistiques.temperature_max|floatformat:1|default:'—' }}<span class="stat-unit">°C</span>
+    </div>
+  </div>
+  <div class="stat-card hum">
+    <div class="eyebrow">Humidité min. / max.</div>
+    <div class="stat-number" style="font-size:21px">
+      {{ statistiques.humidite_min|floatformat:1|default:'—' }} / {{ statistiques.humidite_max|floatformat:1|default:'—' }}<span class="stat-unit">%</span>
+    </div>
+  </div>
+  <div class="stat-card ok">
+    <div class="eyebrow">Mesures</div>
+    <div class="stat-number">{{ statistiques.measurement_count }}</div>
+  </div>
+</div>
+
+
+<div class="card" style="margin-top:20px">
+  <h2 class="section-title">Journal de communication des opérateurs</h2>
+
+  <div class="journal">
+    {% for alert in operator_alerts %}
+      <div class="journal-entry">
+        <div class="journal-avatar">{{ alert.operator.username|slice:":1"|upper }}</div>
+        <div>
+          <div class="journal-head">
+            <strong>{{ alert.operator.username }}</strong>
+            <span class="rank-badge rank-{{ alert.stage }}">
+              Étape {{ alert.stage }} · tentative {{ alert.attempt }}
+            </span>
+            {% if alert.status == 'acknowledged' %}
+              <span class="badge status-resolved">Accusé reçu</span>
+            {% elif alert.status == 'no_response' %}
+              <span class="badge severity-medium">Sans réponse</span>
+            {% else %}
+              <span class="badge status-new">Envoyé</span>
+            {% endif %}
+          </div>
+
+          <div class="journal-meta">
+            <span>{{ alert.sent_at|date:'d/m/Y à H:i:s' }}</span>
+            <span>Canaux : {{ alert.channel }}</span>
+            {% if alert.responded_at %}
+              <span>Réponse : {{ alert.responded_at|date:'d/m/Y H:i:s' }}</span>
+            {% endif %}
+          </div>
+
+          <details style="margin-top:8px">
+            <summary class="muted" style="cursor:pointer;font-size:12px">
+              Voir le message
+            </summary>
+            <div class="journal-message" style="margin-top:8px">{{ alert.message }}</div>
+          </details>
+        </div>
+      </div>
+    {% empty %}
+      <p class="empty">Aucun message d'escalade enregistré.</p>
+    {% endfor %}
+  </div>
+</div>
+
+
+<div class="card" style="margin-top:20px">
+  <h2 class="section-title">Accusés de réception</h2>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Opérateur</th><th>Date</th><th>Heure</th><th>État</th></tr>
+      </thead>
+      <tbody>
+        {% for item in receipts %}
+          <tr>
+            <td>{{ item.operator.username }}</td>
+            <td>{{ item.received_at|date:'d/m/Y' }}</td>
+            <td>{{ item.received_at|date:'H:i:s' }}</td>
+            <td><span class="badge status-resolved">Reçu</span></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" class="empty">Aucun accusé de réception.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+
+<div class="card" style="margin-top:20px">
+  <h2 class="section-title">Discussion de l'incident</h2>
+
+  {% for comment in comments %}
+    <div class="comment">
+      <div class="comment-meta">
+        <strong>{{ comment.author.username }}</strong>
+        <span class="muted">{{ comment.created_at|date:'d/m/Y à H:i:s' }}</span>
+      </div>
+      <div class="comment-content">{{ comment.content }}</div>
+    </div>
+  {% empty %}
+    <p class="empty">Aucun message dans cette discussion.</p>
+  {% endfor %}
+</div>
+
+{% endblock %}

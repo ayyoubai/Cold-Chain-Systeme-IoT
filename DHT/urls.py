@@ -31,6 +31,32 @@ urlpatterns = [
     # ARCHIVES DES INCIDENTS (opérateurs uniquement)
     path('archives/', views.archives, name='incident-archives'),
 
+    path(
+        'archives/<int:pk>/',
+        views.archived_incident_detail,
+        name='incident-archive-detail'
+    ),
+
+    path(
+        'incidents/<int:pk>/archive/',
+        views.archive_incident,
+        name='incident-archive'
+    ),
+
+    # JOURNAL DE COMMUNICATION DES OPÉRATEURS
+    path(
+        'journal/',
+        views.communications,
+        name='communications'
+    ),
+
+    # ÉTAT DES ALERTES (SONNETTE DU DASHBOARD)
+    path(
+        'alerts/state/',
+        views.alerts_state,
+        name='alerts-state'
+    ),
+
     # GROUPE GÉNÉRAL DES OPÉRATEURS
     path('groupe/', views.team_group, name='team-group'),
 

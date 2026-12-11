@@ -1,365 +1,1022 @@
-
 {% extends 'DHT/base.html' %}
 
 {% block heading %}Dashboard{% endblock %}
 
+{% block subheading %}
+Vue opérationnelle des alertes, de l'escalade et des incidents
+{% endblock %}
+
 {% block content %}
 
-<div class="filters card" style="margin-bottom:18px;padding:16px 20px">
-    <label>
-        Date de début
-        <input class="input" type="date" id="dateStart" value="{{ start }}">
-    </label>
+<!-- SONNETTE D'ALERTE (PC ET TÉLÉPHONE) -->
 
-    <label>
-        Date de fin
-        <input class="input" type="date" id="dateEnd" value="{{ end }}">
-    </label>
+<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px;padding:12px 16px">
+  <div>
+    <strong style="font-size:13px">🔔 Sonnette d'alerte</strong>
+    <div class="muted" id="alertsSoundStatus" style="font-size:12px;margin-top:2px">
+      Sonnerie désactivée
+    </div>
+    <div class="muted" style="font-size:11.5px;margin-top:2px">
+      Elle sonne en continu jusqu'à l'accusé de réception. Sur téléphone :
+      garde cette page ouverte et active la sonnette ; Telegram sonne aussi.
+    </div>
+  </div>
 
-    <button class="btn" id="applyDates">Filtrer le dashboard</button>
-    <button class="btn secondary" id="resetDates">Réinitialiser</button>
-
-    <span class="spacer"></span>
+  <button type="button" class="btn small" id="enableAlertsSound">
+    Activer la sonnette
+  </button>
 </div>
+
+<!-- ALERTES ARRIVÉES PENDANT QUE LA PAGE EST OUVERTE -->
+
+<div id="liveAlertBox" style="display:grid;gap:10px;margin-bottom:14px"></div>
+
+<!-- =====================================================
+     BANDEAU DES ALERTES ACTIVES
+===================================================== -->
+
+{% if active_alerts %}
+  {% for row in active_alerts %}
+    <div class="alert-banner {{ row.incident.severity }}"
+         data-incident="{{ row.incident.id }}">
+
+      <div class="alert-banner-head">
+
+        <div class="alert-banner-title">
+          <span class="alert-icon">⚠</span>
+          <span>
+            INC-{{ row.incident.id }} · {{ row.incident.title }}
+          </span>
+        </div>
+
+        <div class="actions">
+          <span class="badge severity-{{ row.incident.severity }}">
+            {{ row.incident.get_severity_display }}
+          </span>
+
+          <span class="stage-pill {% if row.escalation.is_active %}active{% else %}closed{% endif %}">
+            {% if row.escalation %}
+              {{ row.escalation.stage_label }}
+            {% else %}
+              En attente d'escalade
+            {% endif %}
+          </span>
+        </div>
+
+      </div>
+
+      <div class="alert-values">
+
+        {% if row.incident.last_measurement %}
+          <span class="value-chip">
+            <span class="chip-label">Valeur actuelle</span>
+            <strong>
+              {% if row.incident.sensor_kind == 'humidity' %}
+                {{ row.incident.last_measurement.hum|floatformat:1 }} %
+              {% else %}
+                {{ row.incident.last_measurement.temp|floatformat:1 }} °C
+              {% endif %}
+            </strong>
+          </span>
+        {% endif %}
+
+        <span class="value-chip">
+          <span class="chip-label">Température min.</span>
+          <strong>
+            {% if row.stats.temperature_min != None %}
+              {{ row.stats.temperature_min|floatformat:1 }} °C
+            {% else %}—{% endif %}
+          </strong>
+        </span>
+
+        <span class="value-chip">
+          <span class="chip-label">Température max.</span>
+          <strong>
+            {% if row.stats.temperature_max != None %}
+              {{ row.stats.temperature_max|floatformat:1 }} °C
+            {% else %}—{% endif %}
+          </strong>
+        </span>
+
+        <span class="value-chip">
+          <span class="chip-label">Humidité min. / max.</span>
+          <strong>
+            {% if row.stats.humidite_min != None %}
+              {{ row.stats.humidite_min|floatformat:1 }} / {{ row.stats.humidite_max|floatformat:1 }} %
+            {% else %}—{% endif %}
+          </strong>
+        </span>
+
+      </div>
+
+      <div class="alert-meta">
+        <span>Détecté le {{ row.incident.created_at|date:'d/m/Y à H:i:s' }}</span>
+
+        <span>
+          Mesures prises en compte :
+          <strong>{{ row.stats.measurement_count }}</strong>
+        </span>
+
+        {% if row.receipt %}
+          <span>
+            Acquitté par :
+            <strong>{{ row.receipt.operator.username }}</strong>
+            le {{ row.receipt.received_at|date:'d/m/Y H:i:s' }}
+          </span>
+        {% endif %}
+
+        {% if row.last_alert %}
+          <span>
+            Dernier envoi destiné à :
+            <strong>{{ row.last_alert.operator.username }}</strong>
+            le {{ row.last_alert.sent_at|date:'d/m/Y H:i:s' }}
+          </span>
+        {% endif %}
+
+        {% if row.escalation and row.escalation.is_active and row.escalation.next_send_at %}
+          <span>
+            Prochaine relance :
+            <strong>{{ row.escalation.next_send_at|date:'H:i:s' }}</strong>
+          </span>
+        {% endif %}
+      </div>
+
+      {% if not request.user.is_staff %}
+        <div class="alert-actions">
+          <a class="btn small" href="{% url 'incident-detail' row.incident.id %}">
+            Ouvrir le journal de l'incident
+          </a>
+          <a class="btn secondary small" href="{% url 'communications' %}">
+            Journal de communication
+          </a>
+        </div>
+      {% endif %}
+
+    </div>
+  {% endfor %}
+{% else %}
+  <div class="alert-banner low compact" id="nominalBanner">
+    <div class="alert-banner-title">
+      <span class="alert-icon">✓</span>
+      <span>Système nominal</span>
+    </div>
+    <div class="alert-message">
+      Aucune alerte active pour le moment. Les mesures du capteur DHT11
+      sont surveillées automatiquement.
+    </div>
+  </div>
+{% endif %}
+
+
+<!-- =====================================================
+     FILTRES
+===================================================== -->
+
+<div class="filters card" style="margin-bottom:18px;padding:16px 20px">
+  <label>
+    Date de début
+    <input class="input" type="date" id="dateStart" value="{{ start }}">
+  </label>
+
+  <label>
+    Date de fin
+    <input class="input" type="date" id="dateEnd" value="{{ end }}">
+  </label>
+
+  <button class="btn" id="applyDates">Filtrer le dashboard</button>
+  <button class="btn secondary" id="resetDates">Réinitialiser</button>
+
+  <span class="spacer"></span>
+
+  <a class="btn secondary" href="{% url 'sensor-dashboard' %}">
+    Voir le monitoring
+  </a>
+</div>
+
+
+<!-- =====================================================
+     KPI
+===================================================== -->
 
 <div class="grid">
-    <div class="card kpi k-total">
-        <div class="kpi-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 3 2 20h20z"/>
-                <path d="M12 10v4M12 17h.01"/>
-            </svg>
-        </div>
-        <div class="kpi-body">
-            <div class="metric-label">Incidents actifs</div>
-            <div class="metric">{{ total }}</div>
-        </div>
+  <div class="card kpi k-total">
+    <div class="kpi-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3 2 20h20z"/>
+        <path d="M12 10v4M12 17h.01"/>
+      </svg>
     </div>
+    <div class="kpi-body">
+      <div class="metric-label">Incidents actifs</div>
+      <div class="metric">{{ total }}</div>
+    </div>
+  </div>
 
-    <div class="card kpi k-new">
-        <div class="kpi-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>
-            </svg>
-        </div>
-        <div class="kpi-body">
-            <div class="metric-label">Nouveaux</div>
-            <div class="metric">{{ status_counts.new }}</div>
-        </div>
+  <div class="card kpi k-new">
+    <div class="kpi-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>
+      </svg>
     </div>
+    <div class="kpi-body">
+      <div class="metric-label">Nouveaux</div>
+      <div class="metric">{{ status_counts.new }}</div>
+    </div>
+  </div>
 
-    <div class="card kpi k-prog">
-        <div class="kpi-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="9"/>
-                <path d="M12 7v5l3 2"/>
-            </svg>
-        </div>
-        <div class="kpi-body">
-            <div class="metric-label">En cours</div>
-            <div class="metric">{{ status_counts.in_progress }}</div>
-        </div>
+  <div class="card kpi k-prog">
+    <div class="kpi-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 7v5l3 2"/>
+      </svg>
     </div>
+    <div class="kpi-body">
+      <div class="metric-label">En cours</div>
+      <div class="metric">{{ status_counts.in_progress }}</div>
+    </div>
+  </div>
 
-    <div class="card kpi k-done">
-        <div class="kpi-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="9"/>
-                <path d="m8 12.5 2.8 2.8L16 9.5"/>
-            </svg>
-        </div>
-        <div class="kpi-body">
-            <div class="metric-label">Résolus</div>
-            <div class="metric">{{ status_counts.resolved }}</div>
-        </div>
+  <div class="card kpi k-done">
+    <div class="kpi-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="m8 12.5 2.8 2.8L16 9.5"/>
+      </svg>
     </div>
+    <div class="kpi-body">
+      <div class="metric-label">Résolus</div>
+      <div class="metric">{{ status_counts.resolved }}</div>
+    </div>
+  </div>
 </div>
+
+
+<!-- =====================================================
+     COURBES
+===================================================== -->
 
 <div class="two">
-    <div class="card">
-        <h2 class="section-title">Évolution des incidents</h2>
-        <div id="timelineChart" class="chart"></div>
+  <div class="card">
+    <div class="alert-banner-head" style="margin-bottom:6px">
+      <h2 class="section-title" style="margin:0">
+        Évolution des incidents par gravité
+      </h2>
+      <span class="trend">Courbe empilée · période filtrée</span>
     </div>
+    <div id="timelineChart" class="chart"></div>
+  </div>
 
-    <div class="card">
-        <h2 class="section-title">Répartition par gravité</h2>
-        <div id="severityChart" class="chart"></div>
-    </div>
+  <div class="card">
+    <h2 class="section-title">Répartition par gravité</h2>
+    <div id="severityChart" class="chart"></div>
+  </div>
 </div>
+
+
+<!-- =====================================================
+     TABLEAU DES INCIDENTS
+===================================================== -->
 
 <div class="card">
-    <h2 class="section-title">Incidents détectés automatiquement</h2>
+  <div class="alert-banner-head" style="margin-bottom:14px">
+    <h2 class="section-title" style="margin:0">
+      Incidents détectés automatiquement
+    </h2>
+    <span class="muted">30 derniers incidents</span>
+  </div>
 
-    <div class="table-wrap">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Référence</th>
-                    <th>Incident</th>
-                    <th>Gravité</th>
-                    <th>Statut</th>
-                    <th>Source</th>
-                    <th>Créé le</th>
-                </tr>
-            </thead>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Référence</th>
+          <th>Incident</th>
+          <th>Gravité</th>
+          <th>Statut</th>
+          <th>Temp. min / max</th>
+          <th>Acquitté par</th>
+          <th>Créé le</th>
+        </tr>
+      </thead>
 
-            <tbody>
-                {% for incident in incidents %}
-                <tr>
-                    <td>
-                        <span class="ref">INC-{{ incident.id }}</span>
-                    </td>
+      <tbody>
+        {% for row in incident_rows %}
+          <tr>
+            <td>
+              <span class="ref">INC-{{ row.incident.id }}</span>
+            </td>
 
-                    <td>
-                        <a href="{% url 'incident-detail' incident.id %}">
-                            {{ incident.title|truncatechars:60 }}
-                        </a>
-                    </td>
+            <td>
+              {% if request.user.is_staff %}
+                {{ row.incident.title|truncatechars:55 }}
+              {% else %}
+                <a href="{% url 'incident-detail' row.incident.id %}">
+                  {{ row.incident.title|truncatechars:55 }}
+                </a>
+              {% endif %}
+              <div class="muted" style="font-size:11.5px;margin-top:2px">
+                {% if row.incident.source == 'sensor' %}
+                  Capteur DHT11
+                {% else %}
+                  Historique
+                {% endif %}
+              </div>
+            </td>
 
-                    <td>
-                        <span class="badge severity-{{ incident.severity }}">
-                            {{ incident.get_severity_display }}
-                        </span>
-                    </td>
+            <td>
+              <span class="badge severity-{{ row.incident.severity }}">
+                {{ row.incident.get_severity_display }}
+              </span>
+            </td>
 
-                    <td>
-                        <span class="badge status-{{ incident.status }}">
-                            {{ incident.get_status_display }}
-                        </span>
-                    </td>
+            <td>
+              <span class="badge status-{{ row.incident.status }}">
+                {{ row.incident.get_status_display }}
+              </span>
+            </td>
 
-                    <td>
-                        {% if incident.source == 'sensor' %}
-                            Capteur DHT11
-                        {% else %}
-                            Historique
-                        {% endif %}
-                    </td>
+            <td>
+              {% if row.stats.temperature_min != None %}
+                <span class="metric-inline min">{{ row.stats.temperature_min|floatformat:1 }}°</span>
+                <span class="muted">/</span>
+                <span class="metric-inline max">{{ row.stats.temperature_max|floatformat:1 }}°</span>
+                <span class="muted" style="font-size:11px">C</span>
+              {% else %}
+                <span class="muted">—</span>
+              {% endif %}
+            </td>
 
-                    <td class="muted">
-                        {{ incident.created_at|date:'d/m/Y H:i' }}
-                    </td>
-                </tr>
+            <td>
+              {% if row.receipt %}
+                <span class="rank-badge rank-{{ row.receipt.operator.operator_profile.rank|default:0 }}">
+                  {{ row.receipt.operator.username }}
+                </span>
+                {% if row.receipt.operator == request.user %}
+                  <span class="muted" style="font-size:11px">(vous)</span>
+                {% endif %}
+              {% else %}
+                <span class="muted">En attente</span>
+              {% endif %}
+            </td>
 
-                {% empty %}
-                <tr>
-                    <td colspan="6" class="empty">
-                        Aucun incident enregistré dans cette période.
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+            <td class="muted">
+              {{ row.incident.created_at|date:'d/m/Y H:i' }}
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="7" class="empty">
+              Aucun incident enregistré dans cette période.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
+
 
 <script>
 const rows = {{ chart_data|safe }};
 
-const statusLabels = {
-    new: 'Nouveau',
-    acknowledged: 'Pris en charge',
-    in_progress: 'En cours',
-    resolved: 'Résolu'
+const severityLabels = {
+  low: 'Faible',
+  medium: 'Moyenne',
+  high: 'Élevée',
+  critical: 'Critique'
 };
 
-const severityLabels = {
-    low: 'Faible',
-    medium: 'Moyenne',
-    high: 'Élevée',
-    critical: 'Critique'
+const severityColors = {
+  low: '#38bdf8',
+  medium: '#f59e0b',
+  high: '#f97316',
+  critical: '#ef4444'
 };
 
 function filtered() {
-    let a = document.getElementById('dateStart').value;
-    let b = document.getElementById('dateEnd').value;
+  let a = document.getElementById('dateStart').value;
+  let b = document.getElementById('dateEnd').value;
 
-    return rows.filter(r =>
-        (!a || r.date >= a) &&
-        (!b || r.date <= b)
-    );
+  return rows.filter(r =>
+    (!a || r.date >= a) &&
+    (!b || r.date <= b)
+  );
 }
 
 const baseFont = {
-    fontFamily: 'Inter, sans-serif',
-    foreColor: '#6b7a92'
+  fontFamily: 'Inter, sans-serif',
+  foreColor: '#6b7a92'
 };
 
 let lineChart;
 let donut;
 
 function render() {
-    let data = filtered();
-    let counts = {};
+  let data = filtered();
 
-    data.forEach(r => {
-        counts[r.date] = (counts[r.date] || 0) + 1;
-    });
+  // Toutes les dates présentes dans la période.
+  let cats = [...new Set(data.map(r => r.date))].sort();
 
-    let cats = Object.keys(counts).sort();
+  // Une série par gravité : la courbe devient lisible et empilée.
+  let series = ['low', 'medium', 'high', 'critical'].map(key => ({
+    name: severityLabels[key],
+    data: cats.map(date =>
+      data.filter(r => r.date === date && r.severity === key).length
+    )
+  }));
 
-    if (lineChart) {
-        lineChart.destroy();
-    }
+  if (lineChart) {
+    lineChart.destroy();
+  }
 
-    lineChart = new ApexCharts(
-        document.querySelector('#timelineChart'),
-        {
-            chart: {
-                type: 'area',
-                height: 270,
-                toolbar: { show: false },
-                ...baseFont,
-                zoom: { enabled: false }
-            },
+  lineChart = new ApexCharts(
+    document.querySelector('#timelineChart'),
+    {
+      chart: {
+        type: 'area',
+        height: 280,
+        stacked: true,
+        toolbar: { show: false },
+        ...baseFont,
+        zoom: { enabled: false }
+      },
 
-            series: [{
-                name: 'Incidents',
-                data: cats.map(x => counts[x])
-            }],
+      series: series,
 
-            xaxis: {
-                categories: cats,
-                type: 'category',
-                labels: { rotate: -35 },
-                axisBorder: { show: false },
-                axisTicks: { show: false }
-            },
+      xaxis: {
+        categories: cats,
+        type: 'category',
+        labels: { rotate: -35 },
+        axisBorder: { show: false },
+        axisTicks: { show: false }
+      },
 
-            yaxis: {
-                labels: {
-                    formatter: v => Math.round(v)
-                },
-                min: 0,
-                forceNiceScale: true
-            },
+      yaxis: {
+        labels: { formatter: v => Math.round(v) },
+        min: 0,
+        forceNiceScale: true
+      },
 
-            grid: {
-                borderColor: '#eef1f7',
-                strokeDashArray: 4
-            },
+      grid: {
+        borderColor: '#eef1f7',
+        strokeDashArray: 4
+      },
 
-            stroke: {
-                curve: 'smooth',
-                width: 3
-            },
+      stroke: {
+        curve: 'smooth',
+        width: 2
+      },
 
-            markers: {
-                size: 4,
-                strokeWidth: 2,
-                strokeColors: '#fff',
-                hover: { size: 6 }
-            },
+      markers: {
+        size: 3,
+        strokeWidth: 2,
+        strokeColors: '#fff',
+        hover: { size: 5 }
+      },
 
-            dataLabels: { enabled: false },
+      dataLabels: { enabled: false },
 
-            fill: {
-                type: 'gradient',
-                gradient: {
-                    shadeIntensity: 1,
-                    opacityFrom: .35,
-                    opacityTo: .02,
-                    stops: [0, 100]
-                }
-            },
-
-            colors: ['#4f46e5'],
-
-            noData: {
-                text: 'Pas de données sur la période'
-            }
+      fill: {
+        type: 'gradient',
+        gradient: {
+          shadeIntensity: 1,
+          opacityFrom: .42,
+          opacityTo: .04,
+          stops: [0, 100]
         }
-    );
+      },
 
-    lineChart.render();
+      colors: ['#38bdf8', '#f59e0b', '#f97316', '#ef4444'],
 
-    let sCount = ['low', 'medium', 'high', 'critical'].map(
-        k => data.filter(r => r.severity === k).length
-    );
+      legend: {
+        position: 'bottom',
+        markers: { radius: 12 }
+      },
 
-    if (donut) {
-        donut.destroy();
+      tooltip: {
+        shared: true,
+        intersect: false
+      },
+
+      noData: {
+        text: 'Pas de données sur la période'
+      }
     }
+  );
 
-    donut = new ApexCharts(
-        document.querySelector('#severityChart'),
-        {
-            chart: {
-                type: 'donut',
-                height: 270,
-                ...baseFont
-            },
+  lineChart.render();
 
-            labels: ['Faible', 'Moyenne', 'Élevée', 'Critique'],
+  let sCount = ['low', 'medium', 'high', 'critical'].map(
+    k => data.filter(r => r.severity === k).length
+  );
 
-            series: sCount,
+  if (donut) {
+    donut.destroy();
+  }
 
-            legend: {
-                position: 'bottom',
-                markers: { radius: 12 }
-            },
+  donut = new ApexCharts(
+    document.querySelector('#severityChart'),
+    {
+      chart: {
+        type: 'donut',
+        height: 280,
+        ...baseFont
+      },
 
-            colors: [
-                '#38bdf8',
-                '#f59e0b',
-                '#f97316',
-                '#ef4444'
-            ],
+      labels: ['Faible', 'Moyenne', 'Élevée', 'Critique'],
 
-            stroke: {
-                width: 3,
-                colors: ['#fff']
-            },
+      series: sCount,
 
-            plotOptions: {
-                pie: {
-                    donut: {
-                        size: '68%',
-                        labels: {
-                            show: true,
-                            total: {
-                                show: true,
-                                label: 'Total',
-                                fontWeight: 600
-                            }
-                        }
-                    }
-                }
-            },
+      legend: {
+        position: 'bottom',
+        markers: { radius: 12 }
+      },
 
-            dataLabels: { enabled: false },
+      colors: [
+        '#38bdf8',
+        '#f59e0b',
+        '#f97316',
+        '#ef4444'
+      ],
 
-            noData: {
-                text: 'Pas de données'
+      stroke: {
+        width: 3,
+        colors: ['#fff']
+      },
+
+      plotOptions: {
+        pie: {
+          donut: {
+            size: '68%',
+            labels: {
+              show: true,
+              total: {
+                show: true,
+                label: 'Total',
+                fontWeight: 600
+              }
             }
+          }
         }
-    );
+      },
 
-    donut.render();
+      dataLabels: { enabled: false },
+
+      noData: {
+        text: 'Pas de données'
+      }
+    }
+  );
+
+  donut.render();
 }
 
 render();
 
 document.getElementById('applyDates').onclick = () => {
-    const s = document.getElementById('dateStart').value;
-    const e = document.getElementById('dateEnd').value;
+  const s = document.getElementById('dateStart').value;
+  const e = document.getElementById('dateEnd').value;
 
-    if (s && e && e < s) {
-        alert('La date de fin doit être après la date de début.');
-        return;
-    }
+  if (s && e && e < s) {
+    alert('La date de fin doit être après la date de début.');
+    return;
+  }
 
-    let q = new URLSearchParams();
+  let q = new URLSearchParams();
 
-    if (s) q.set('start', s);
-    if (e) q.set('end', e);
+  if (s) q.set('start', s);
+  if (e) q.set('end', e);
 
-    location.search = q.toString();
+  location.search = q.toString();
 };
 
 document.getElementById('resetDates').onclick = () => {
-    location.href = "{% url 'incidents-dashboard' %}";
+  location.href = "{% url 'incidents-dashboard' %}";
 };
+</script>
+
+
+<script>
+/* ==========================================================
+   SONNETTE D'ALERTE — gratuite, sans fichier audio ni service
+   externe : bip généré par le navigateur + notification PC.
+   La sonnerie tourne en boucle jusqu'à l'accusé de réception.
+   Fonctionne aussi sur le téléphone si la page est ouverte.
+   ========================================================== */
+(function () {
+  const stateUrl = "{% url 'alerts-state' %}";
+  const button = document.getElementById("enableAlertsSound");
+  const status = document.getElementById("alertsSoundStatus");
+  const liveBox = document.getElementById("liveAlertBox");
+
+  if (!button || !status) {
+    return;
+  }
+
+  const STORAGE_SOUND = "iotAlertSoundEnabled";
+  const STORAGE_SIGNATURE = "iotAlertSignature";
+  const STORAGE_INCIDENTS = "iotAlertIncidentIds";
+  const STORAGE_PREVIOUS = "iotAlertPrevious";
+
+  let previousState = {};
+
+  try {
+    previousState = JSON.parse(
+      localStorage.getItem(STORAGE_PREVIOUS) || "{}"
+    );
+  } catch (error) {
+    previousState = {};
+  }
+
+  let reloadScheduled = false;
+
+  const severityLabels = {
+    low: "Faible",
+    medium: "Moyenne",
+    high: "Élevée",
+    critical: "Critique"
+  };
+
+  let audioContext = null;
+  let sirenTimer = null;
+  let currentAlerts = [];
+  let enabled = localStorage.getItem(STORAGE_SOUND) === "on";
+  let seenIncidentIds = new Set();
+
+  try {
+    seenIncidentIds = new Set(
+      JSON.parse(localStorage.getItem(STORAGE_INCIDENTS) || "[]")
+    );
+  } catch (error) {
+    seenIncidentIds = new Set();
+  }
+
+  function ensureAudioContext() {
+    if (!audioContext) {
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) {
+        return null;
+      }
+      audioContext = new AudioCtor();
+    }
+    if (audioContext.state === "suspended") {
+      audioContext.resume();
+    }
+    return audioContext;
+  }
+
+  function vibrateAlert() {
+    // Vibration du téléphone (Android). iOS Safari l'ignore silencieusement.
+    if (!navigator.vibrate) {
+      return;
+    }
+
+    // Sans interaction préalable, le navigateur bloque la vibration.
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) {
+      return;
+    }
+
+    try {
+      navigator.vibrate([500, 250, 500, 250, 800]);
+    } catch (error) {
+      // Vibration indisponible.
+    }
+  }
+
+  function beepSequence() {
+    vibrateAlert();
+
+    const context = ensureAudioContext();
+    if (!context) {
+      return;
+    }
+
+    const start = context.currentTime;
+    const notes = [
+      { delay: 0, frequency: 880 },
+      { delay: 0.35, frequency: 880 },
+      { delay: 0.7, frequency: 660 }
+    ];
+
+    notes.forEach(function (note) {
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+
+      oscillator.type = "sine";
+      oscillator.frequency.value = note.frequency;
+
+      gain.gain.setValueAtTime(0.0001, start + note.delay);
+      gain.gain.exponentialRampToValueAtTime(0.45, start + note.delay + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + note.delay + 0.3);
+
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(start + note.delay);
+      oscillator.stop(start + note.delay + 0.32);
+    });
+  }
+
+  function startSiren() {
+    if (sirenTimer !== null) {
+      return;
+    }
+    beepSequence();
+    sirenTimer = window.setInterval(beepSequence, 2600);
+  }
+
+  function stopSiren() {
+    if (sirenTimer !== null) {
+      window.clearInterval(sirenTimer);
+      sirenTimer = null;
+    }
+
+    if (navigator.vibrate) {
+      try {
+        navigator.vibrate(0);
+      } catch (error) {
+        // Vibration indisponible.
+      }
+    }
+  }
+
+  function pendingAlerts() {
+    return currentAlerts.filter(function (alert) {
+      return !alert.acknowledged;
+    });
+  }
+
+  function updateStatus() {
+    if (!enabled) {
+      button.textContent = "Activer la sonnette";
+      status.textContent = "Sonnerie désactivée";
+      return;
+    }
+
+    button.textContent = "Désactiver la sonnette";
+
+    const pending = pendingAlerts().length;
+
+    if (pending > 0) {
+      if (audioContext && audioContext.state === "suspended") {
+        status.textContent =
+          "🔇 Touchez l'écran pour débloquer le son · " +
+          pending + " alerte(s) à acquitter";
+      } else {
+        status.textContent =
+          "🔊 Sonnerie en cours · " + pending +
+          " alerte(s) à acquitter";
+      }
+    } else {
+      status.textContent = "Sonnerie activée · aucune alerte à acquitter";
+    }
+  }
+
+  function notifyDesktop(alerts) {
+    if (!("Notification" in window) || Notification.permission !== "granted") {
+      return;
+    }
+
+    alerts.forEach(function (alert) {
+      try {
+        new Notification("⚠ Alerte IoT — INC-" + alert.id, {
+          body: alert.title + " · " + (severityLabels[alert.severity] || ""),
+          tag: "iot-alert-" + alert.id,
+          requireInteraction: true
+        });
+      } catch (error) {
+        // Notification non disponible (contexte non sécurisé).
+      }
+    });
+  }
+
+  function hideHandledBanners(alerts) {
+    // Les bandeaux rendus par le serveur restent visibles jusqu'au
+    // rechargement ; on les masque dès que l'accusé est enregistré.
+    alerts.forEach(function (alert) {
+      if (!alert.acknowledged) {
+        return;
+      }
+
+      const banner = document.querySelector(
+        '.alert-banner[data-incident="' + alert.id + '"]'
+      );
+
+      if (banner) {
+        banner.style.display = "none";
+      }
+    });
+  }
+
+  function renderLiveAlerts(alerts) {
+    if (!liveBox) {
+      return;
+    }
+
+    liveBox.innerHTML = "";
+
+    alerts.forEach(function (alert) {
+      if (alert.acknowledged) {
+        return;
+      }
+
+      // Le bandeau est déjà affiché par le serveur.
+      if (document.querySelector(
+        '.alert-banner[data-incident="' + alert.id + '"]'
+      )) {
+        return;
+      }
+
+      const card = document.createElement("div");
+      card.className = "alert-banner " + alert.severity + " compact";
+      card.setAttribute("data-live-incident", alert.id);
+
+      const head = document.createElement("div");
+      head.className = "alert-banner-head";
+
+      const title = document.createElement("div");
+      title.className = "alert-banner-title";
+
+      const icon = document.createElement("span");
+      icon.className = "alert-icon";
+      icon.textContent = "⚠";
+
+      const label = document.createElement("span");
+      label.textContent = "INC-" + alert.id + " · " + alert.title;
+
+      title.appendChild(icon);
+      title.appendChild(label);
+
+      const actions = document.createElement("div");
+      actions.className = "actions";
+
+      const badge = document.createElement("span");
+      badge.className = "badge severity-" + alert.severity;
+      badge.textContent = severityLabels[alert.severity] || alert.severity;
+
+      actions.appendChild(badge);
+      head.appendChild(title);
+      head.appendChild(actions);
+
+      const text = document.createElement("div");
+      text.className = "alert-meta";
+      text.textContent =
+        "Nouvelle alerte reçue — la sonnerie continue jusqu'à l'accusé de réception.";
+
+      const link = document.createElement("a");
+      link.className = "btn small";
+      link.href = "/incidents/" + alert.id + "/";
+      link.textContent = "Ouvrir l'incident";
+      link.style.marginTop = "10px";
+      link.style.display = "inline-flex";
+
+      card.appendChild(head);
+      card.appendChild(text);
+      card.appendChild(link);
+      liveBox.appendChild(card);
+    });
+  }
+
+  function signature(alerts) {
+    return alerts.map(function (alert) {
+      return [
+        alert.id,
+        alert.stage === null ? "-" : alert.stage,
+        alert.last_alert_id === null ? "-" : alert.last_alert_id,
+        alert.status,
+        alert.acknowledged ? "ack" : "wait"
+      ].join(":");
+    }).join("|");
+  }
+
+  async function checkAlerts() {
+    try {
+      const response = await fetch(stateUrl, {
+        headers: { "X-Requested-With": "XMLHttpRequest" }
+      });
+
+      if (!response.ok) {
+        return;
+      }
+
+      const data = await response.json();
+      const alerts = data.alerts || [];
+      const current = signature(alerts);
+
+      // Le tableau et les compteurs sont rendus par le serveur :
+      // on recharge la page quand une alerte est acquittée, résolue
+      // ou qu'un nouvel épisode démarre, pour éviter les données figées.
+      const nextState = {};
+
+      alerts.forEach(function (alert) {
+        nextState[alert.id] = alert.acknowledged ? "ack" : "wait";
+      });
+
+      let needsReload = false;
+
+      Object.keys(previousState).forEach(function (id) {
+        if (!(id in nextState)) {
+          needsReload = true;
+        } else if (
+          previousState[id] !== "ack" && nextState[id] === "ack"
+        ) {
+          needsReload = true;
+        } else if (
+          previousState[id] === "ack" && nextState[id] !== "ack"
+        ) {
+          needsReload = true;
+        }
+      });
+
+      previousState = nextState;
+      localStorage.setItem(
+        STORAGE_PREVIOUS,
+        JSON.stringify(nextState)
+      );
+
+      if (needsReload && !reloadScheduled) {
+        reloadScheduled = true;
+        window.setTimeout(function () {
+          window.location.reload();
+        }, 1200);
+      }
+
+      const fresh = alerts.filter(function (alert) {
+        return !seenIncidentIds.has(alert.id);
+      });
+
+      if (fresh.length > 0 && enabled) {
+        notifyDesktop(fresh);
+      }
+
+      fresh.forEach(function (alert) {
+        seenIncidentIds.add(alert.id);
+      });
+
+      localStorage.setItem(STORAGE_SIGNATURE, current);
+      localStorage.setItem(
+        STORAGE_INCIDENTS,
+        JSON.stringify([...seenIncidentIds])
+      );
+
+      currentAlerts = alerts;
+
+      const nominalBanner = document.getElementById("nominalBanner");
+
+      if (nominalBanner) {
+        nominalBanner.style.display = alerts.length > 0 ? "none" : "";
+      }
+
+      hideHandledBanners(alerts);
+      renderLiveAlerts(alerts);
+
+      if (enabled && pendingAlerts().length > 0) {
+        startSiren();
+      } else {
+        stopSiren();
+      }
+
+      updateStatus();
+    } catch (error) {
+      // Réseau indisponible : on réessaie au prochain passage.
+    }
+  }
+
+  button.addEventListener("click", async function () {
+    enabled = !enabled;
+    localStorage.setItem(STORAGE_SOUND, enabled ? "on" : "off");
+
+    if (enabled) {
+      ensureAudioContext();
+
+      if (pendingAlerts().length > 0) {
+        startSiren();
+      } else {
+        beepSequence();
+      }
+
+      if ("Notification" in window && Notification.permission === "default") {
+        try {
+          await Notification.requestPermission();
+        } catch (error) {
+          // Permission refusée : le bip reste actif.
+        }
+      }
+    } else {
+      stopSiren();
+    }
+
+    updateStatus();
+  });
+
+  // Déverrouille l'audio dès la première interaction avec la page.
+  document.addEventListener("click", ensureAudioContext, { once: true });
+  document.addEventListener("keydown", ensureAudioContext, { once: true });
+
+  updateStatus();
+  checkAlerts();
+  setInterval(checkAlerts, 5000);
+})();
 </script>
 
 {% endblock %}

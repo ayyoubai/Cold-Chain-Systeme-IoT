@@ -1,3 +1,4 @@
+from . import alerts
 from .models import Dht11, Incident, IncidentMeasurement
 from .serializers import DHT11serialize
 
@@ -107,22 +108,34 @@ def envoyer_email(message):
 # ==================================================
 
 def verifier_alertes(temperature, humidite):
+    """
+    Filet de sécurité global.
+
+    La chaîne d'escalade nominative (Opérateur 1 -> 1 et 2 -> 1, 2 et 3)
+    est gérée par DHT.alerts. Ce broadcast global n'est donc envoyé que
+    si aucun opérateur n'est encore configuré, afin d'éviter les doublons.
+    """
+
+    has_operators = bool(alerts.operators_by_rank())
 
     if temperature is not None and temperature > TEMP_MAX:
 
         if not cache.get("alerte_temperature"):
 
-            message = (
-                "ALERTE TEMPERATURE !\n\n"
-                f"Temperature actuelle : {temperature} °C\n"
-                f"Seuil maximum : {TEMP_MAX} °C\n\n"
-                "Attention : temperature elevee detectee !"
-            )
+            if not has_operators:
+                message = (
+                    "ALERTE TEMPERATURE !\n\n"
+                    f"Temperature actuelle : {temperature} °C\n"
+                    f"Seuil maximum : {TEMP_MAX} °C\n\n"
+                    "Attention : temperature elevee detectee !"
+                )
 
-            telegram_ok = envoyer_telegram(message)
-            email_ok = envoyer_email(message)
+                telegram_ok = envoyer_telegram(message)
+                email_ok = envoyer_email(message)
 
-            if telegram_ok or email_ok:
+                if telegram_ok or email_ok:
+                    cache.set("alerte_temperature", True, timeout=None)
+            else:
                 cache.set("alerte_temperature", True, timeout=None)
 
     else:
@@ -132,17 +145,20 @@ def verifier_alertes(temperature, humidite):
 
         if not cache.get("alerte_humidite"):
 
-            message = (
-                "ALERTE HUMIDITE !\n\n"
-                f"Humidite actuelle : {humidite} %\n"
-                f"Seuil maximum : {HUM_MAX} %\n\n"
-                "Attention : humidite elevee detectee !"
-            )
+            if not has_operators:
+                message = (
+                    "ALERTE HUMIDITE !\n\n"
+                    f"Humidite actuelle : {humidite} %\n"
+                    f"Seuil maximum : {HUM_MAX} %\n\n"
+                    "Attention : humidite elevee detectee !"
+                )
 
-            telegram_ok = envoyer_telegram(message)
-            email_ok = envoyer_email(message)
+                telegram_ok = envoyer_telegram(message)
+                email_ok = envoyer_email(message)
 
-            if telegram_ok or email_ok:
+                if telegram_ok or email_ok:
+                    cache.set("alerte_humidite", True, timeout=None)
+            else:
                 cache.set("alerte_humidite", True, timeout=None)
 
     else:
@@ -193,10 +209,14 @@ def mettre_a_jour_incident_capteur(kind, value, measurement):
             else 'high'
         )
 
+        anomaly_reappeared = False
+
         if active:
 
             # Une anomalie réapparaît après un retour à la normale.
             if active.normal_returned_at:
+
+                anomaly_reappeared = True
 
                 maintenant = timezone.now()
 
@@ -255,6 +275,12 @@ def mettre_a_jour_incident_capteur(kind, value, measurement):
         active.summary = active.description[:300]
         active.save(update_fields=['summary', 'updated_at'])
 
+        # Chaîne d'alerte : première anomalie ou nouvelle anomalie.
+        if anomaly_reappeared:
+            alerts.restart_escalation(active)
+        else:
+            alerts.ensure_escalation_for_incident(active)
+
         print(
             f"Mesure {measurement.pk} associée à INC-{active.pk}"
         )
@@ -296,6 +322,10 @@ def mettre_a_jour_incident_capteur(kind, value, measurement):
             'summary',
             'updated_at'
         ])
+
+        # La valeur est revenue sous le seuil : on arrête les relances.
+        # L'incident reste ouvert et sera clôturé manuellement.
+        alerts.close_escalation(active, reason='normal')
 
         print(
             f"Retour à la normale pour INC-{active.pk}. "
@@ -403,7 +433,27 @@ def dht_post(request):
 
     verifier_alertes(temperature, humidite)
 
+    # Le capteur poste régulièrement : c'est aussi l'horloge qui fait
+    # progresser les relances (aucun cron obligatoire pour la démo).
+    alerts.check_pending_escalations()
+
+    # Incident lié à cette mesure (utile pour le test manuel et l'Arduino).
+    incident = Incident.objects.filter(
+        last_measurement=data,
+        is_archived=False,
+    ).order_by('-created_at').first()
+
     return Response({
         "message": "Mesure enregistrée avec succès.",
-        "data": DHT11serialize(data).data
+        "data": DHT11serialize(data).data,
+        "seuils": {
+            "temperature_max": TEMP_MAX,
+            "humidite_max": HUM_MAX,
+        },
+        "alerte": {
+            "declenchee": (
+                temperature > TEMP_MAX or humidite > HUM_MAX
+            ),
+            "incident_id": incident.pk if incident else None,
+        },
     }, status=201)

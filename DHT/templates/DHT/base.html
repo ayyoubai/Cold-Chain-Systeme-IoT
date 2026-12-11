@@ -638,6 +638,22 @@ textarea::placeholder {
   top:0;
 }
 
+/* Version compacte pour les tableaux à nombreuses colonnes */
+.table.compact {
+  font-size:12.5px;
+}
+
+.table.compact th,
+.table.compact td {
+  padding:10px 8px;
+  white-space:normal;
+  vertical-align:top;
+}
+
+.table.compact th {
+  vertical-align:middle;
+}
+
 .table th:first-child {
   border-radius:9px 0 0 9px;
 }
@@ -893,6 +909,475 @@ textarea::placeholder {
   max-width:900px;
 }
 
+/* =====================================================
+   BANDEAU D'ALERTE ET JOURNAL D'ESCALADE
+===================================================== */
+
+.alert-banner {
+  position:relative;
+  overflow:hidden;
+  border:1px solid #fed7aa;
+  border-left:5px solid #f97316;
+  background:linear-gradient(135deg,#fff7ed,#ffffff 70%);
+  border-radius:var(--radius);
+  padding:18px 20px;
+  margin-bottom:16px;
+  box-shadow:var(--shadow-sm);
+}
+
+.alert-banner.critical {
+  border-color:#fecaca;
+  border-left-color:#ef4444;
+  background:linear-gradient(135deg,#fef2f2,#ffffff 70%);
+}
+
+.alert-banner.high {
+  border-color:#fed7aa;
+  border-left-color:#f97316;
+}
+
+.alert-banner.medium {
+  border-color:#fde68a;
+  border-left-color:#f59e0b;
+  background:linear-gradient(135deg,#fffbeb,#ffffff 70%);
+}
+
+.alert-banner.low {
+  border-color:#bae6fd;
+  border-left-color:#0284c7;
+  background:linear-gradient(135deg,#f0f9ff,#ffffff 70%);
+}
+
+.alert-banner-head {
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:16px;
+  flex-wrap:wrap;
+}
+
+.alert-banner-title {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-size:15px;
+  font-weight:800;
+  color:#9a3412;
+  letter-spacing:-.01em;
+}
+
+.alert-banner.critical .alert-banner-title {
+  color:#b91c1c;
+}
+
+.alert-banner.medium .alert-banner-title {
+  color:#92400e;
+}
+
+.alert-banner.low .alert-banner-title {
+  color:#075985;
+}
+
+.alert-banner-title .alert-icon {
+  width:34px;
+  height:34px;
+  border-radius:10px;
+  display:grid;
+  place-items:center;
+  flex:none;
+  background:#ffedd5;
+  color:#ea580c;
+  font-size:18px;
+}
+
+.alert-banner.critical .alert-banner-title .alert-icon {
+  background:#fee2e2;
+  color:#dc2626;
+}
+
+.alert-message {
+  margin-top:10px;
+  color:var(--ink-2);
+  font-size:13.5px;
+  line-height:1.7;
+}
+
+.alert-values {
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-top:12px;
+}
+
+.value-chip {
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:9px;
+  padding:7px 11px;
+  font-size:12.5px;
+  color:var(--ink-2);
+  box-shadow:var(--shadow-sm);
+}
+
+.value-chip strong {
+  color:var(--ink);
+  font-variant-numeric:tabular-nums;
+}
+
+.value-chip .chip-label {
+  color:var(--muted);
+  font-weight:600;
+}
+
+.alert-meta {
+  display:flex;
+  gap:14px;
+  flex-wrap:wrap;
+  margin-top:12px;
+  color:var(--muted);
+  font-size:12px;
+}
+
+.alert-actions {
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-top:14px;
+}
+
+/* Bandeau compact pour le dashboard */
+.alert-banner.compact {
+  padding:14px 16px;
+  margin-bottom:12px;
+}
+
+.alert-banner.compact .alert-banner-title {
+  font-size:14px;
+}
+
+/* Statistiques en ligne */
+.stat-strip {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:12px;
+  margin:16px 0;
+}
+
+.stat-card {
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:16px 18px;
+  box-shadow:var(--shadow-sm);
+}
+
+.stat-card .eyebrow {
+  color:var(--muted);
+  font-size:10.5px;
+}
+
+.stat-card .stat-number {
+  font-size:26px;
+  font-weight:800;
+  letter-spacing:-.02em;
+  margin-top:6px;
+  font-variant-numeric:tabular-nums;
+}
+
+.stat-card .stat-unit {
+  font-size:12px;
+  color:var(--muted);
+  font-weight:600;
+  margin-left:3px;
+}
+
+.stat-card.temp {
+  border-top:3px solid #f97316;
+}
+
+.stat-card.hum {
+  border-top:3px solid #0284c7;
+}
+
+.stat-card.alert {
+  border-top:3px solid #ef4444;
+}
+
+.stat-card.ok {
+  border-top:3px solid #10b981;
+}
+
+/* Badge de rang */
+.rank-badge {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:4px 9px;
+  border-radius:7px;
+  font-size:11.5px;
+  font-weight:800;
+  background:#eef2ff;
+  color:#4338ca;
+  border:1px solid #dfe5ff;
+}
+
+.rank-badge.rank-1 {
+  background:#ecfdf5;
+  color:#047857;
+  border-color:#a7f3d0;
+}
+
+.rank-badge.rank-2 {
+  background:#eff6ff;
+  color:#1d4ed8;
+  border-color:#bfdbfe;
+}
+
+.rank-badge.rank-3 {
+  background:#f5f3ff;
+  color:#6d28d9;
+  border-color:#ddd6fe;
+}
+
+/* Journal de communication */
+.journal {
+  display:grid;
+  gap:0;
+  margin-top:4px;
+}
+
+.journal-entry {
+  display:grid;
+  grid-template-columns:34px 1fr;
+  gap:12px;
+  padding:14px 0;
+  border-bottom:1px dashed var(--line);
+}
+
+.journal-entry:last-child {
+  border-bottom:0;
+}
+
+.journal-avatar {
+  width:34px;
+  height:34px;
+  border-radius:10px;
+  display:grid;
+  place-items:center;
+  background:#eef2ff;
+  color:#4338ca;
+  font-weight:800;
+  font-size:13px;
+}
+
+.journal-head {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-bottom:5px;
+}
+
+.journal-head strong {
+  font-size:13.5px;
+}
+
+.journal-message {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  color:var(--ink-2);
+  font-size:13px;
+  line-height:1.65;
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:10px 12px;
+}
+
+.journal-meta {
+  display:flex;
+  gap:12px;
+  flex-wrap:wrap;
+  color:var(--muted);
+  font-size:11.5px;
+  margin-top:7px;
+}
+
+.stage-pill {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:4px 9px;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:700;
+  background:#f1f5f9;
+  color:#475569;
+}
+
+.stage-pill.active {
+  background:#fef3c7;
+  color:#92400e;
+}
+
+.stage-pill.closed {
+  background:#f1f5f9;
+  color:#64748b;
+}
+
+/* Progression d'escalade */
+.progress-track {
+  height:7px;
+  border-radius:999px;
+  background:#eef2f7;
+  overflow:hidden;
+  margin-top:8px;
+}
+
+.progress-bar {
+  height:100%;
+  border-radius:999px;
+  background:linear-gradient(90deg,#f59e0b,#ef4444);
+  transition:width .4s ease;
+}
+
+/* Flash par type */
+.flash.error {
+  background:#fef2f2;
+  color:#991b1b;
+  border-color:#fecaca;
+}
+
+.flash.error::before {
+  content:"!";
+  display:grid;
+  place-items:center;
+  width:17px;
+  height:17px;
+  border-radius:50%;
+  background:#dc2626;
+  color:#fff;
+  font-size:11px;
+}
+
+.flash.warning {
+  background:#fffbeb;
+  color:#92400e;
+  border-color:#fde68a;
+}
+
+.flash.warning::before {
+  content:"!";
+  display:grid;
+  place-items:center;
+  width:17px;
+  height:17px;
+  border-radius:50%;
+  background:#f59e0b;
+  color:#fff;
+  font-size:11px;
+}
+
+.flash.info {
+  background:#eff6ff;
+  color:#1d4ed8;
+  border-color:#bfdbfe;
+}
+
+.flash.info::before {
+  content:"i";
+  display:grid;
+  place-items:center;
+  width:17px;
+  height:17px;
+  border-radius:50%;
+  background:#2563eb;
+  color:#fff;
+  font-size:11px;
+}
+
+/* Segmented control (périodes) */
+.segmented {
+  display:inline-flex;
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:3px;
+  gap:2px;
+}
+
+.segmented button,
+.segmented a {
+  border:0;
+  background:transparent;
+  color:var(--muted);
+  font:600 12px Inter,sans-serif;
+  padding:6px 11px;
+  border-radius:7px;
+  cursor:pointer;
+  text-decoration:none;
+}
+
+.segmented button.active,
+.segmented a.active,
+.segmented button:hover,
+.segmented a:hover {
+  background:#fff;
+  color:var(--primary);
+  box-shadow:var(--shadow-sm);
+}
+
+/* Petites métriques dans les tableaux */
+.metric-inline {
+  font-variant-numeric:tabular-nums;
+  font-weight:700;
+  color:var(--ink-2);
+}
+
+.metric-inline.min {
+  color:#0284c7;
+}
+
+.metric-inline.max {
+  color:#dc2626;
+}
+
+.trend {
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  font-size:11.5px;
+  font-weight:700;
+  color:var(--muted);
+}
+
+.empty-state {
+  text-align:center;
+  padding:40px 20px;
+  color:var(--muted);
+}
+
+.empty-state .empty-icon {
+  font-size:30px;
+  margin-bottom:8px;
+  opacity:.7;
+}
+
+@media(max-width:1100px) {
+  .stat-strip {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+
+@media(max-width:600px) {
+  .stat-strip {
+    grid-template-columns:1fr;
+  }
+}
+
 /* Responsive */
 @media(max-width:1100px) {
   .grid {
@@ -1022,25 +1507,43 @@ textarea::placeholder {
 
         <a href="{% url 'incidents-dashboard' %}"
            class="{% if request.resolver_match.url_name == 'incidents-dashboard' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
           <span class="word">Dashboard</span>
         </a>
 
         {% if not request.user.is_staff %}
           <a href="{% url 'incident-archives' %}"
-             class="{% if request.resolver_match.url_name == 'incident-archives' %}active{% endif %}">
+             class="{% if request.resolver_match.url_name == 'incident-archives' or request.resolver_match.url_name == 'incident-archive-detail' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18M5 7v13h14V7M9 7V4h6v3M9 12h6M9 16h4"/></svg>
             <span class="word">Archives des incidents</span>
+          </a>
+
+          <a href="{% url 'team-group' %}"
+             class="{% if request.resolver_match.url_name == 'team-group' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H6l-3 2 1-5a8 8 0 1 1 17-5Z"/><path d="M8 11h8M8 15h5"/></svg>
+            <span class="word">Groupe opérateurs</span>
           </a>
         {% endif %}
 
         {% if request.user.is_staff %}
           <a href="{% url 'operators' %}"
              class="{% if request.resolver_match.url_name == 'operators' or request.resolver_match.url_name == 'operator-edit' or request.resolver_match.url_name == 'operator-delete' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M17 4.5a3.5 3.5 0 0 1 0 7M21.5 20c0-2.6-1.5-4.5-3.7-5.4"/></svg>
             <span class="word">Gestion des opérateurs</span>
+          </a>
+        {% endif %}
+
+        {% if not request.user.is_staff %}
+          <a href="{% url 'communications' %}"
+             class="{% if request.resolver_match.url_name == 'communications' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg>
+            <span class="word">Journal de communication</span>
           </a>
         {% endif %}
 
         <a href="{% url 'sensor-dashboard' %}"
            class="{% if request.resolver_match.url_name == 'sensor-dashboard' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
           <span class="word">Monitoring IoT</span>
         </a>
 
@@ -1077,6 +1580,11 @@ textarea::placeholder {
 
         <span class="uname">
           {{ request.user.get_full_name|default:request.user.username }}
+          {% if not request.user.is_staff and request.user.operator_profile.rank %}
+            <span class="muted" style="font-size:11px">
+              · Opérateur {{ request.user.operator_profile.rank }}
+            </span>
+          {% endif %}
         </span>
 
         <a class="logout" href="{% url 'logout' %}">
@@ -1088,7 +1596,7 @@ textarea::placeholder {
 
     {% if messages %}
       {% for message in messages %}
-        <div class="flash">{{ message }}</div>
+        <div class="flash {{ message.tags }}">{{ message }}</div>
       {% endfor %}
     {% endif %}
 

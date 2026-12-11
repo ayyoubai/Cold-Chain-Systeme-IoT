@@ -12,6 +12,9 @@ __pycache__/
 # Base de donnees locale
 db.sqlite3
 
+# Sauvegardes locales de la base (ne pas publier sur GitHub)
+db_backup*.sqlite3
+
 # IDE / systeme
 .vscode/
 .idea/

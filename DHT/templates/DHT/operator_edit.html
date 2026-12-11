@@ -1,7 +1,20 @@
-{% extends 'DHT/base.html' %}{% block heading %}Modifier opérateur{% endblock %}{% block subheading %}Édition du compte {{ operator.username }} — réservée aux administrateurs{% endblock %}{% block content %}
-<div class="card" style="max-width:750px">
+{% extends 'DHT/base.html' %}
+
+{% block heading %}Modifier l'opérateur{% endblock %}
+
+{% block subheading %}
+Édition du compte {{ operator.username }} — rang d'appel et contacts
+{% endblock %}
+
+{% block content %}
+
+<div class="card" style="max-width:820px">
+
   <form method="post">
     {% csrf_token %}
+
+    <h2 class="section-title">Compte</h2>
+
     <div class="form-grid">
       {% for field in form %}
         <div class="field">
@@ -12,9 +25,74 @@
         </div>
       {% endfor %}
     </div>
+
+    <hr class="divider">
+
+    <h2 class="section-title">Rang d'escalade et contacts</h2>
+
+    <div class="form-grid">
+
+      <div class="field">
+        <label>Rang d'appel automatique</label>
+
+        <select name="rank" class="input">
+          <option value="1" {% if profile.rank == 1 %}selected{% endif %}>
+            Opérateur 1 — appelé en premier
+          </option>
+
+          <option value="2" {% if profile.rank == 2 %}selected{% endif %}>
+            Opérateur 2 — appelé en second
+          </option>
+
+          <option value="3" {% if profile.rank == 3 %}selected{% endif %}>
+            Opérateur 3 — appelé en dernier
+          </option>
+        </select>
+
+        {% if rank_error %}
+          <div class="form-error">{{ rank_error }}</div>
+        {% endif %}
+
+        <small class="muted">
+          Chaque rang est unique. Choisir un rang déjà occupé échange
+          automatiquement les deux opérateurs. L'Opérateur 1 est toujours
+          appelé en premier, puis l'Opérateur 2, puis l'Opérateur 3.
+        </small>
+      </div>
+
+      <div class="field">
+        <label>Chat Telegram personnel (facultatif)</label>
+        <input
+          class="input"
+          type="text"
+          name="telegram_chat_id"
+          value="{{ profile.telegram_chat_id }}"
+          placeholder="Ex. 123456789">
+
+        <small class="muted">
+          Laisser vide pour utiliser le chat Telegram global du système.
+        </small>
+      </div>
+
+      <div class="field">
+        <label>Téléphone (facultatif)</label>
+        <input
+          class="input"
+          type="text"
+          name="phone"
+          value="{{ profile.phone }}"
+          placeholder="Ex. +212 6 12 34 56 78">
+      </div>
+
+    </div>
+
     <div class="actions" style="margin-top:24px">
       <button class="btn">Enregistrer les modifications</button>
       <a class="btn secondary" href="{% url 'operators' %}">Retour</a>
     </div>
+
   </form>
-</div>{% endblock %}
+
+</div>
+
+{% endblock %}

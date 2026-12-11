@@ -127,12 +127,9 @@ class IncidentReceipt(models.Model):
     received_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        constraints = [
-            models.UniqueConstraint(
-                fields=['incident'],
-                name='unique_receipt_per_incident'
-            )
-        ]
+        # Plusieurs accusés peuvent exister pour un même incident :
+        # un par cycle d'alerte (une nouvelle anomalie relance la chaîne
+        # et doit pouvoir être acquittée par un autre opérateur).
         ordering = ['-received_at']
 
     def __str__(self):
@@ -209,3 +206,174 @@ class IncidentMeasurement(models.Model):
 
     def __str__(self):
         return f"INC-{self.incident_id} - Mesure {self.measurement_id}"
+
+
+# =====================================================
+# IDENTITÉ ET RANG DES OPÉRATEURS (1, 2, 3)
+# =====================================================
+
+class OperatorProfile(models.Model):
+    """
+    Complète le compte Django de l'opérateur avec un rang fixe :
+    Opérateur 1, Opérateur 2 ou Opérateur 3.
+    C'est ce rang qui pilote l'escalade automatique des alertes.
+    """
+
+    RANK_CHOICES = [
+        (1, 'Opérateur 1'),
+        (2, 'Opérateur 2'),
+        (3, 'Opérateur 3'),
+    ]
+
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name='operator_profile'
+    )
+
+    rank = models.PositiveSmallIntegerField(
+        choices=RANK_CHOICES,
+        unique=True,
+        null=True,
+        blank=True,
+        help_text="Ordre d'appel automatique en cas d'alerte."
+    )
+
+    phone = models.CharField(
+        max_length=30,
+        blank=True,
+        default='',
+        help_text="Numéro de téléphone (facultatif)."
+    )
+
+    telegram_chat_id = models.CharField(
+        max_length=64,
+        blank=True,
+        default='',
+        help_text=(
+            "Chat Telegram personnel de l'opérateur. "
+            "Laisser vide pour utiliser le chat global."
+        )
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['rank', 'user__username']
+
+    def __str__(self):
+        if self.rank:
+            return f"Opérateur {self.rank} — {self.user.username}"
+        return f"Opérateur (non classé) — {self.user.username}"
+
+    @property
+    def display_name(self):
+        return self.user.get_full_name() or self.user.username
+
+
+# =====================================================
+# ESCALADE AUTOMATIQUE DES ALERTES
+# =====================================================
+
+class AlertEscalation(models.Model):
+    """
+    État de la chaîne d'alerte d'un incident.
+    Étape 1 : Opérateur 1 (+ relance)
+    Étape 2 : Opérateurs 1 et 2 (+ relance)
+    Étape 3 : Opérateurs 1, 2 et 3 (relances successives)
+    """
+
+    STAGE_LABELS = {
+        1: 'Opérateur 1',
+        2: 'Opérateurs 1 et 2',
+        3: 'Opérateurs 1, 2 et 3',
+    }
+
+    incident = models.OneToOneField(
+        Incident,
+        on_delete=models.CASCADE,
+        related_name='escalation'
+    )
+
+    stage = models.PositiveSmallIntegerField(default=1)
+    attempt = models.PositiveSmallIntegerField(default=1)
+
+    is_active = models.BooleanField(default=True)
+
+    started_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    next_send_at = models.DateTimeField(null=True, blank=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-started_at']
+
+    def __str__(self):
+        return (
+            f"INC-{self.incident_id} — étape {self.stage} "
+            f"(tentative {self.attempt})"
+        )
+
+    @property
+    def stage_label(self):
+        return self.STAGE_LABELS.get(self.stage, f'Étape {self.stage}')
+
+
+class OperatorAlert(models.Model):
+    """
+    Journal de communication : chaque message réellement envoyé
+    (ou à envoyer dans l'application) à un opérateur.
+    """
+
+    STATUS_CHOICES = [
+        ('sent', 'Envoyé'),
+        ('no_response', 'Sans réponse'),
+        ('acknowledged', 'Accusé de réception'),
+        ('cancelled', 'Annulé'),
+    ]
+
+    incident = models.ForeignKey(
+        Incident,
+        on_delete=models.CASCADE,
+        related_name='operator_alerts'
+    )
+
+    operator = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='alert_messages'
+    )
+
+    stage = models.PositiveSmallIntegerField(default=1)
+    attempt = models.PositiveSmallIntegerField(default=1)
+
+    channel = models.CharField(max_length=120, default='Application')
+    message = models.TextField()
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='sent'
+    )
+
+    # Photo des mesures au moment de l'alerte.
+    temperature_min = models.FloatField(null=True, blank=True)
+    temperature_max = models.FloatField(null=True, blank=True)
+    humidity_min = models.FloatField(null=True, blank=True)
+    humidity_max = models.FloatField(null=True, blank=True)
+    last_value = models.FloatField(null=True, blank=True)
+    last_unit = models.CharField(max_length=10, blank=True, default='')
+
+    sent_at = models.DateTimeField(auto_now_add=True)
+    responded_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['sent_at', 'id']
+
+    def __str__(self):
+        return (
+            f"INC-{self.incident_id} → {self.operator.username} "
+            f"[{self.get_status_display()}]"
+        )

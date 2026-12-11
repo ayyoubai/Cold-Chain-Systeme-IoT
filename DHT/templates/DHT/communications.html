@@ -1,0 +1,150 @@
+{% extends 'DHT/base.html' %}
+
+{% block heading %}Journal de communication des opérateurs{% endblock %}
+
+{% block subheading %}
+Tous les messages d'alerte envoyés, relancés et acquittés
+{% endblock %}
+
+{% block content %}
+
+<div class="stat-strip">
+  <div class="stat-card">
+    <div class="eyebrow">Messages au total</div>
+    <div class="stat-number">{{ total }}</div>
+  </div>
+  <div class="stat-card ok">
+    <div class="eyebrow">Accusés de réception</div>
+    <div class="stat-number">{{ ack_count }}</div>
+  </div>
+  <div class="stat-card temp">
+    <div class="eyebrow">Sans réponse</div>
+    <div class="stat-number">{{ no_response_count }}</div>
+  </div>
+  <div class="stat-card alert">
+    <div class="eyebrow">En attente de réponse</div>
+    <div class="stat-number">{{ sent_count }}</div>
+  </div>
+</div>
+
+
+<div class="card">
+
+  <form method="get" class="filters" style="margin-bottom:20px">
+
+    <label>
+      Opérateur
+      <select class="input" name="operator">
+        <option value="">Tous les opérateurs</option>
+        {% for operator in operators %}
+          <option value="{{ operator.id }}"
+                  {% if selected_operator == operator.id|stringformat:'s' %}selected{% endif %}>
+            {{ operator.username }}
+          </option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>
+      État
+      <select class="input" name="status">
+        <option value="">Tous les états</option>
+        {% for key, label in statuses %}
+          <option value="{{ key }}"
+                  {% if selected_status == key %}selected{% endif %}>
+            {{ label }}
+          </option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>
+      Recherche
+      <input class="input" type="text" name="q" value="{{ search }}"
+             placeholder="Incident, opérateur, message...">
+    </label>
+
+    <button class="btn" type="submit">Filtrer</button>
+    <a class="btn secondary" href="{% url 'communications' %}">Réinitialiser</a>
+
+  </form>
+
+
+  <div class="journal">
+
+    {% for entry in entries %}
+      <div class="journal-entry">
+
+        <div class="journal-avatar">
+          {{ entry.operator.username|slice:":1"|upper }}
+        </div>
+
+        <div>
+          <div class="journal-head">
+            <strong>{{ entry.operator.username }}</strong>
+
+            {% if not request.user.is_staff %}
+              <a href="{% url 'incident-detail' entry.incident.id %}">
+                <span class="ref">INC-{{ entry.incident.id }}</span>
+              </a>
+            {% else %}
+              <span class="ref">INC-{{ entry.incident.id }}</span>
+            {% endif %}
+
+            <span class="rank-badge rank-{{ entry.stage }}">
+              Étape {{ entry.stage }} · tentative {{ entry.attempt }}
+            </span>
+
+            {% if entry.status == 'acknowledged' %}
+              <span class="badge status-resolved">Accusé reçu</span>
+            {% elif entry.status == 'no_response' %}
+              <span class="badge severity-medium">Sans réponse</span>
+            {% elif entry.status == 'cancelled' %}
+              <span class="badge">Annulé</span>
+            {% else %}
+              <span class="badge status-new">Envoyé</span>
+            {% endif %}
+          </div>
+
+          <div class="journal-meta">
+            <span>{{ entry.sent_at|date:'d/m/Y à H:i:s' }}</span>
+            <span>Canaux : {{ entry.channel }}</span>
+
+            {% if entry.temperature_min != None %}
+              <span>
+                Temp. min / max :
+                <strong>{{ entry.temperature_min|floatformat:1 }} / {{ entry.temperature_max|floatformat:1 }} °C</strong>
+              </span>
+            {% endif %}
+
+            {% if entry.responded_at %}
+              <span>Réponse : {{ entry.responded_at|date:'d/m/Y à H:i:s' }}</span>
+            {% endif %}
+          </div>
+
+          <details style="margin-top:8px">
+            <summary class="muted" style="cursor:pointer;font-size:12px">
+              Voir le message
+            </summary>
+            <div class="journal-message" style="margin-top:8px">{{ entry.message }}</div>
+          </details>
+        </div>
+
+      </div>
+    {% empty %}
+      <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <p>Aucun message de communication pour ces filtres.</p>
+      </div>
+    {% endfor %}
+
+  </div>
+
+  <p class="muted" style="margin-top:14px;font-size:12px">
+    Délai de relance configuré : <strong>{{ reminder_delay }} secondes</strong>.
+    Les 300 messages les plus récents sont affichés.
+  </p>
+
+</div>
+
+{% endblock %}

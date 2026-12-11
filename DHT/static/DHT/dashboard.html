@@ -384,6 +384,101 @@
             font-size: 12.5px;
         }
 
+        /* ÉTAT ET STATISTIQUES */
+
+        .state-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 700;
+            background: #ecfdf5;
+            color: #047857;
+        }
+
+        .state-badge::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .state-badge.alerting {
+            background: #fef2f2;
+            color: #b91c1c;
+            animation: softPulse 1.8s infinite;
+        }
+
+        @keyframes softPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, .25); }
+            50% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); }
+        }
+
+        .sensor-card.alerting {
+            border-color: #fecaca;
+        }
+
+        .sensor-card.alerting::before {
+            background: linear-gradient(90deg, #ef4444, #f97316);
+        }
+
+        .stat-strip {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-top: 22px;
+        }
+
+        .stat-card {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 16px 18px;
+            box-shadow: 0 1px 2px rgba(15, 28, 51, .04);
+        }
+
+        .stat-card .stat-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: .1em;
+            font-weight: 700;
+            color: #94a3b8;
+        }
+
+        .stat-card .stat-number {
+            font-size: 25px;
+            font-weight: 800;
+            margin-top: 6px;
+            letter-spacing: -.02em;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-card.temp {
+            border-top: 3px solid #ea580c;
+        }
+
+        .stat-card.hum {
+            border-top: 3px solid #0284c7;
+        }
+
+        .stat-card.temp .stat-number {
+            color: #c2410c;
+        }
+
+        .stat-card.hum .stat-number {
+            color: #0369a1;
+        }
+
+        .stat-card .stat-unit {
+            font-size: 12px;
+            color: #94a3b8;
+            font-weight: 600;
+            margin-left: 3px;
+        }
+
         /* FENÊTRE DU GRAPHIQUE */
 
         .chart-modal {
@@ -515,6 +610,12 @@
 
         /* RESPONSIVE */
 
+        @media(max-width: 900px) {
+            .stat-strip {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
         @media(max-width: 768px) {
             .cards-container {
                 grid-template-columns: 1fr;
@@ -522,6 +623,10 @@
 
             .information {
                 grid-template-columns: 1fr;
+            }
+
+            .stat-strip {
+                grid-template-columns: repeat(2, 1fr);
             }
 
             h1 {
@@ -546,6 +651,10 @@
         }
 
         @media(max-width: 600px) {
+            .stat-strip {
+                grid-template-columns: 1fr;
+            }
+
             .measurement-filters {
                 flex-direction: column;
                 align-items: stretch;
@@ -629,8 +738,11 @@
 
                         <div>
                             <h2>Température</h2>
-                            <p>Capteur DHT11</p>
+                            <p>Capteur DHT11 · seuil 25 °C</p>
                         </div>
+
+                        <span class="state-badge" id="temperatureState"
+                              style="margin-left:auto">Normal</span>
 
                     </div>
 
@@ -674,8 +786,11 @@
 
                         <div>
                             <h2>Humidité</h2>
-                            <p>Capteur DHT11</p>
+                            <p>Capteur DHT11 · seuil 70 %</p>
                         </div>
+
+                        <span class="state-badge" id="humidityState"
+                              style="margin-left:auto">Normal</span>
 
                     </div>
 
@@ -707,6 +822,33 @@
                     <span class="tap-hint">Voir l'historique →</span>
 
                 </article>
+
+            </section>
+
+
+            <!-- STATISTIQUES MIN / MAX -->
+
+            <section class="stat-strip">
+
+                <div class="stat-card temp">
+                    <div class="stat-label">Température minimale</div>
+                    <div class="stat-number" id="tempMin">—<span class="stat-unit">°C</span></div>
+                </div>
+
+                <div class="stat-card temp">
+                    <div class="stat-label">Température maximale</div>
+                    <div class="stat-number" id="tempMax">—<span class="stat-unit">°C</span></div>
+                </div>
+
+                <div class="stat-card hum">
+                    <div class="stat-label">Humidité minimale</div>
+                    <div class="stat-number" id="humMin">—<span class="stat-unit">%</span></div>
+                </div>
+
+                <div class="stat-card hum">
+                    <div class="stat-label">Humidité maximale</div>
+                    <div class="stat-number" id="humMax">—<span class="stat-unit">%</span></div>
+                </div>
 
             </section>
 
@@ -843,6 +985,17 @@
         const chartModal = document.getElementById("chartModal");
         const closeChart = document.getElementById("closeChart");
 
+        const temperatureState = document.getElementById("temperatureState");
+        const humidityState = document.getElementById("humidityState");
+
+        const tempMin = document.getElementById("tempMin");
+        const tempMax = document.getElementById("tempMax");
+        const humMin = document.getElementById("humMin");
+        const humMax = document.getElementById("humMax");
+
+        const TEMP_THRESHOLD = 25;
+        const HUM_THRESHOLD = 70;
+
         let sensorHistory = [];
         let sensorChart = null;
         let latestMeasurementDate = null;
@@ -871,6 +1024,163 @@
                 second: "2-digit",
                 hour12: false
             });
+        }
+
+
+        function formatShortDate(dateValue) {
+
+            const date = new Date(dateValue);
+
+            if (isNaN(date.getTime())) {
+                return "";
+            }
+
+            return date.toLocaleString("fr-MA", {
+                timeZone: "Africa/Casablanca",
+                day: "2-digit",
+                month: "2-digit",
+                hour: "2-digit",
+                minute: "2-digit",
+                hour12: false
+            });
+        }
+
+
+        // =========================================
+        // ÉTAT DES CAPTEURS ET STATISTIQUES
+        // =========================================
+
+        function setSensorState(value, threshold, element, card) {
+
+            if (element === null || card === null) {
+                return;
+            }
+
+            const numeric = Number(value);
+            const isAlert = Number.isFinite(numeric) && numeric > threshold;
+
+            element.textContent = isAlert ? "Seuil dépassé" : "Normal";
+            element.classList.toggle("alerting", isAlert);
+            card.classList.toggle("alerting", isAlert);
+        }
+
+
+        function validMeasurements() {
+
+            return sensorHistory
+                .filter(item => {
+                    return (
+                        item.dt &&
+                        Number.isFinite(Number(item.temp)) &&
+                        Number.isFinite(Number(item.hum)) &&
+                        Number.isFinite(new Date(item.dt).getTime())
+                    );
+                })
+                .sort((a, b) => new Date(a.dt) - new Date(b.dt));
+        }
+
+
+        function updateStatistics() {
+
+            const list = validMeasurements();
+
+            if (list.length === 0) {
+
+                tempMin.innerHTML = '—<span class="stat-unit">°C</span>';
+                tempMax.innerHTML = '—<span class="stat-unit">°C</span>';
+                humMin.innerHTML = '—<span class="stat-unit">%</span>';
+                humMax.innerHTML = '—<span class="stat-unit">%</span>';
+
+                setSensorState(null, TEMP_THRESHOLD, temperatureState,
+                    document.getElementById("temperatureCard"));
+                setSensorState(null, HUM_THRESHOLD, humidityState,
+                    document.getElementById("humidityCard"));
+
+                return;
+            }
+
+            let tMin = Infinity;
+            let tMax = -Infinity;
+            let hMin = Infinity;
+            let hMax = -Infinity;
+
+            list.forEach(item => {
+                const t = Number(item.temp);
+                const h = Number(item.hum);
+
+                if (t < tMin) tMin = t;
+                if (t > tMax) tMax = t;
+                if (h < hMin) hMin = h;
+                if (h > hMax) hMax = h;
+            });
+
+            tempMin.innerHTML = tMin.toFixed(1) + '<span class="stat-unit">°C</span>';
+            tempMax.innerHTML = tMax.toFixed(1) + '<span class="stat-unit">°C</span>';
+            humMin.innerHTML = hMin.toFixed(1) + '<span class="stat-unit">%</span>';
+            humMax.innerHTML = hMax.toFixed(1) + '<span class="stat-unit">%</span>';
+        }
+
+
+        // =========================================
+        // LIGNES DE SEUIL SUR LES COURBES
+        // =========================================
+
+        function makeThresholdPlugin(tempThreshold, humThreshold) {
+
+            return {
+                id: "thresholdLines",
+
+                afterDraw(chart) {
+
+                    const area = chart.chartArea;
+
+                    if (!area) {
+                        return;
+                    }
+
+                    const ctx = chart.ctx;
+                    ctx.save();
+                    ctx.setLineDash([6, 4]);
+                    ctx.lineWidth = 1.5;
+                    ctx.font = "600 11px Inter, sans-serif";
+
+                    if (tempThreshold !== null && chart.scales.y) {
+
+                        const y = chart.scales.y.getPixelForValue(tempThreshold);
+
+                        if (y >= area.top && y <= area.bottom) {
+                            ctx.strokeStyle = "rgba(234, 88, 12, .55)";
+                            ctx.beginPath();
+                            ctx.moveTo(area.left, y);
+                            ctx.lineTo(area.right, y);
+                            ctx.stroke();
+
+                            ctx.fillStyle = "rgba(194, 65, 12, .9)";
+                            ctx.fillText(tempThreshold + " °C", area.left + 6, y - 5);
+                        }
+                    }
+
+                    const humidityScale = chart.scales.y1 || chart.scales.y;
+
+                    if (humThreshold !== null && humidityScale) {
+
+                        const y = humidityScale.getPixelForValue(humThreshold);
+
+                        if (y >= area.top && y <= area.bottom) {
+                            ctx.strokeStyle = "rgba(2, 132, 199, .5)";
+                            ctx.beginPath();
+                            ctx.moveTo(area.left, y);
+                            ctx.lineTo(area.right, y);
+                            ctx.stroke();
+
+                            ctx.fillStyle = "rgba(3, 105, 161, .9)";
+                            ctx.fillText(humThreshold + " %", area.right - 42, y - 5);
+                        }
+                    }
+
+                    ctx.restore();
+                }
+            };
         }
 
 
@@ -987,6 +1297,8 @@
 
                     latestMeasurementDate = null;
 
+                    updateStatistics();
+
                     setConnectionStatus(true);
 
                     lastUpdate.textContent = "Aucune donnée disponible.";
@@ -1019,6 +1331,23 @@
                 latestMeasurementDate = date;
 
                 updateMeasurementAge();
+
+                // État des cartes + statistiques min / max.
+                setSensorState(
+                    temperature,
+                    TEMP_THRESHOLD,
+                    temperatureState,
+                    document.getElementById("temperatureCard")
+                );
+
+                setSensorState(
+                    humidity,
+                    HUM_THRESHOLD,
+                    humidityState,
+                    document.getElementById("humidityCard")
+                );
+
+                updateStatistics();
 
                 setConnectionStatus(true);
 
@@ -1209,6 +1538,13 @@
             sensorChart = new Chart(ctx, {
 
                 type: "line",
+
+                plugins: [
+                    makeThresholdPlugin(
+                        isTemperature ? TEMP_THRESHOLD : null,
+                        isTemperature ? null : HUM_THRESHOLD
+                    )
+                ],
 
                 data: {
 

@@ -1,6 +1,11 @@
 {% extends 'DHT/base.html' %}
+
 {% block heading %}Tableau de bord administrateur{% endblock %}
-{% block subheading %}Vue d'ensemble du système : opérateurs, mesures et incidents{% endblock %}
+
+{% block subheading %}
+Vue d'ensemble : opérateurs, mesures et incidents
+{% endblock %}
+
 {% block content %}
 
 <div class="grid">
@@ -40,12 +45,13 @@
       <svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>
     </div>
     <div class="kpi-body">
-      <div class="metric-label">Incidents au total</div>
+      <div class="metric-label">Incidents</div>
       <div class="metric">{{ incident_count }}</div>
     </div>
   </div>
 
 </div>
+
 
 <div class="two">
 
@@ -60,9 +66,26 @@
   </div>
 
   <div class="card">
-    <h2 class="section-title">Rôle administrateur</h2>
-    <p class="muted" style="line-height:1.7">
-      Depuis cet espace, vous créez et gérez les comptes opérateurs et consultez le monitoring des capteurs. Le suivi quotidien des incidents est assuré par les opérateurs.
+    <h2 class="section-title">Rangs d'appel des opérateurs</h2>
+
+    <dl class="facts">
+      {% for rank, operator in operator_profiles.items %}
+        <div class="fact">
+          <dt>
+            <span class="rank-badge rank-{{ rank }}">Opérateur {{ rank }}</span>
+          </dt>
+          <dd>{{ operator.username }}</dd>
+        </div>
+      {% empty %}
+        <p class="muted">Aucun opérateur configuré.</p>
+      {% endfor %}
+    </dl>
+
+    <p class="muted" style="margin-top:14px;font-size:12.5px;line-height:1.7">
+      L'Opérateur 1 est alerté en premier. Sans accusé de réception après
+      1 minute, il est relancé, puis les Opérateurs 1 et 2 sont alertés
+      (relance après 1 minute), puis les Opérateurs 1, 2 et 3.
+      Les alertes s'affichent dans le dashboard des opérateurs.
     </p>
   </div>
 

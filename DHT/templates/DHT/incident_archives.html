@@ -1,185 +1,206 @@
 {% extends 'DHT/base.html' %}
 
-{% block heading %}
-Archives des incidents
-{% endblock %}
+{% block heading %}Archives des incidents{% endblock %}
 
 {% block subheading %}
-Historique des incidents résolus ou archivés
+Historique complet des incidents résolus et archivés
 {% endblock %}
 
 {% block content %}
 
+<!-- =====================================================
+     SYNTHÈSE DES ARCHIVES
+===================================================== -->
+
+<div class="stat-strip">
+
+  <div class="stat-card alert">
+    <div class="eyebrow">Total des incidents</div>
+    <div class="stat-number">{{ total }}</div>
+  </div>
+
+  <div class="stat-card ok">
+    <div class="eyebrow">Résolus</div>
+    <div class="stat-number">{{ resolved_count }}</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="eyebrow">Archivés (lecture seule)</div>
+    <div class="stat-number">{{ archived_count }}</div>
+  </div>
+
+  <div class="stat-card temp">
+    <div class="eyebrow">Gravité critique</div>
+    <div class="stat-number">{{ critical_count }}</div>
+  </div>
+
+</div>
+
+
 <div class="card">
 
-    <!-- FILTRES -->
+  <!-- FILTRES -->
 
-    <form method="get"
-          class="filters"
-          style="margin-bottom:20px">
+  <form method="get" class="filters" style="margin-bottom:20px">
 
-        <label>
-            Date de début
+    <label>
+      Date de début
+      <input class="input" type="date" name="start" value="{{ start }}">
+    </label>
 
-            <input
-                class="input"
-                type="date"
-                name="start"
-                value="{{ start }}">
-        </label>
+    <label>
+      Date de fin
+      <input class="input" type="date" name="end" value="{{ end }}">
+    </label>
 
-        <label>
-            Date de fin
+    <button class="btn" type="submit">Filtrer</button>
 
-            <input
-                class="input"
-                type="date"
-                name="end"
-                value="{{ end }}">
-        </label>
+    <a class="btn secondary" href="{% url 'incident-archives' %}">
+      Réinitialiser
+    </a>
 
-        <button class="btn" type="submit">
-            Filtrer
-        </button>
+    <span class="spacer"></span>
 
-        <a class="btn secondary"
-           href="{% url 'incident-archives' %}">
+    <a class="btn secondary" href="{% url 'communications' %}">
+      Journal de communication
+    </a>
 
-            Réinitialiser
-
-        </a>
-
-    </form>
+  </form>
 
 
-    <!-- NOMBRE D'INCIDENTS -->
+  <!-- TABLEAU DES ARCHIVES -->
 
-    <div style="margin-bottom:18px">
+  <div class="table-wrap">
 
-        <h3>
-            Total des incidents archivés :
-            {{ total }}
-        </h3>
+    <table class="table compact">
 
-    </div>
+      <thead>
+        <tr>
+          <th>Incident</th>
+          <th>Gravité / Statut</th>
+          <th>Période</th>
+          <th>Mesures min / max</th>
+          <th>Opérateur</th>
+          <th>Journal</th>
+        </tr>
+      </thead>
 
+      <tbody>
 
-    <!-- TABLEAU DES ARCHIVES -->
+        {% for row in archive_rows %}
+          <tr>
 
-    <div class="table-wrap">
+            <td>
+              <span class="ref">INC-{{ row.incident.id }}</span>
 
-        <table class="table">
+              {% if row.incident.is_archived %}
+                <a href="{% url 'incident-archive-detail' row.incident.id %}"
+                   style="display:block;margin-top:4px">
+                  {{ row.incident.title|truncatechars:52 }}
+                </a>
+              {% else %}
+                <a href="{% url 'incident-detail' row.incident.id %}"
+                   style="display:block;margin-top:4px">
+                  {{ row.incident.title|truncatechars:52 }}
+                </a>
+              {% endif %}
 
-            <thead>
+              <div class="muted" style="font-size:11.5px;margin-top:2px">
+                {{ row.stats.measurement_count }} mesure(s)
+                {% if row.incident.is_archived %} · archivé le
+                  {{ row.incident.archived_at|date:'d/m/Y H:i' }}
+                {% endif %}
+              </div>
+            </td>
 
-                <tr>
-                    <th>Référence</th>
-                    <th>Incident</th>
-                    <th>Gravité</th>
-                    <th>Statut</th>
-                    <th>Date de détection</th>
-                    <th>Date de résolution</th>
-                    <th>Date d'archivage</th>
-                    <th>Responsable</th>
-                    <th>Journal</th>
-                </tr>
+            <td>
+              <span class="badge severity-{{ row.incident.severity }}">
+                {{ row.incident.get_severity_display }}
+              </span>
+              <div style="margin-top:4px">
+                <span class="badge status-{{ row.incident.status }}">
+                  {{ row.incident.get_status_display }}
+                </span>
+              </div>
+            </td>
 
-            </thead>
+            <td class="muted" style="font-size:12px">
+              <div>{{ row.incident.created_at|date:'d/m/Y H:i' }}</div>
+              <div style="margin-top:2px">
+                →
+                {% if row.incident.resolved_at %}
+                  {{ row.incident.resolved_at|date:'d/m/Y H:i' }}
+                {% elif row.incident.normal_returned_at %}
+                  {{ row.incident.normal_returned_at|date:'d/m/Y H:i' }}
+                {% else %}
+                  —
+                {% endif %}
+              </div>
+            </td>
 
-            <tbody>
+            <td style="font-size:12px">
+              <div>
+                <span class="muted">Temp.</span>
+                {% if row.stats.temperature_min != None %}
+                  <span class="metric-inline min">{{ row.stats.temperature_min|floatformat:1 }}°</span>
+                  <span class="muted">/</span>
+                  <span class="metric-inline max">{{ row.stats.temperature_max|floatformat:1 }}°</span>
+                  <span class="muted">C</span>
+                {% else %}
+                  <span class="muted">—</span>
+                {% endif %}
+              </div>
 
-                {% for incident in incidents %}
+              <div style="margin-top:2px">
+                <span class="muted">Hum.</span>
+                {% if row.stats.humidite_min != None %}
+                  <span class="metric-inline min">{{ row.stats.humidite_min|floatformat:1 }}%</span>
+                  <span class="muted">/</span>
+                  <span class="metric-inline max">{{ row.stats.humidite_max|floatformat:1 }}%</span>
+                {% else %}
+                  <span class="muted">—</span>
+                {% endif %}
+              </div>
+            </td>
 
-                <tr>
+            <td>
+              {% if row.receipt %}
+                <span class="rank-badge rank-{{ row.receipt.operator.operator_profile.rank|default:0 }}">
+                  {{ row.receipt.operator.username }}
+                </span>
+              {% else %}
+                <span class="muted">—</span>
+              {% endif %}
+            </td>
 
-                    <td>
-                        <span class="ref">
-                            INC-{{ incident.id }}
-                        </span>
-                    </td>
+            <td>
+              {% if row.incident.is_archived %}
+                <a class="btn secondary small"
+                   href="{% url 'incident-archive-detail' row.incident.id %}">
+                  Consulter
+                </a>
+              {% else %}
+                <a class="btn secondary small"
+                   href="{% url 'incident-detail' row.incident.id %}">
+                  Consulter
+                </a>
+              {% endif %}
+            </td>
 
-                    <td>
-                        {{ incident.title|truncatechars:45 }}
-                    </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" class="empty">
+              Aucun incident archivé pour cette période.
+            </td>
+          </tr>
+        {% endfor %}
 
-                    <td>
-                        <span class="badge severity-{{ incident.severity }}">
-                            {{ incident.get_severity_display }}
-                        </span>
-                    </td>
+      </tbody>
 
-                    <td>
-                        <span class="badge status-{{ incident.status }}">
-                            {{ incident.get_status_display }}
-                        </span>
-                    </td>
+    </table>
 
-                    <td class="muted">
-                        {{ incident.created_at|date:'d/m/Y H:i:s' }}
-                    </td>
-
-                    <td class="muted">
-
-                        {% if incident.resolved_at %}
-                            {{ incident.resolved_at|date:'d/m/Y H:i:s' }}
-                        {% else %}
-                            —
-                        {% endif %}
-
-                    </td>
-
-                    <td class="muted">
-
-                        {% if incident.archived_at %}
-                            {{ incident.archived_at|date:'d/m/Y H:i:s' }}
-                        {% else %}
-                            —
-
-                        {% endif %}
-
-                    </td>
-
-                    <td>
-                        {{ incident.assigned_to|default:'—' }}
-                    </td>
-
-                    <td>
-
-                        {% if not incident.is_archived %}
-
-                            <a href="{% url 'incident-detail' incident.id %}">
-                                Consulter
-                            </a>
-
-                        {% else %}
-
-                            <span class="muted">
-                                Archivé
-                            </span>
-
-                        {% endif %}
-
-                    </td>
-
-                </tr>
-
-                {% empty %}
-
-                <tr>
-
-                    <td colspan="9" class="empty">
-                        Aucun incident archivé pour cette période.
-                    </td>
-
-                </tr>
-
-                {% endfor %}
-
-            </tbody>
-
-        </table>
-
-    </div>
+  </div>
 
 </div>
 

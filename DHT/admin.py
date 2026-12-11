@@ -1,7 +1,15 @@
 from django.contrib import admin
 from django.db.models import Q
 
-from .models import Dht11, Incident, IncidentReceipt, IncidentComment
+from .models import (
+    AlertEscalation,
+    Dht11,
+    Incident,
+    IncidentComment,
+    IncidentReceipt,
+    OperatorAlert,
+    OperatorProfile,
+)
 
 
 @admin.register(Incident)
@@ -32,4 +40,30 @@ class IncidentCommentAdmin(admin.ModelAdmin):
         )
 
 
+class OperatorProfileAdmin(admin.ModelAdmin):
+    list_display = ('user', 'rank', 'telegram_chat_id', 'phone')
+    list_editable = ('rank', 'telegram_chat_id', 'phone')
+    ordering = ('rank',)
+
+
+class OperatorAlertAdmin(admin.ModelAdmin):
+    list_display = (
+        'incident', 'operator', 'stage', 'attempt',
+        'channel', 'status', 'sent_at'
+    )
+    list_filter = ('status', 'operator', 'stage')
+    search_fields = ('incident__title', 'operator__username', 'message')
+
+
+class AlertEscalationAdmin(admin.ModelAdmin):
+    list_display = (
+        'incident', 'stage', 'attempt', 'is_active',
+        'next_send_at', 'started_at'
+    )
+    list_filter = ('is_active', 'stage')
+
+
 admin.site.register(Dht11)
+admin.site.register(OperatorProfile, OperatorProfileAdmin)
+admin.site.register(OperatorAlert, OperatorAlertAdmin)
+admin.site.register(AlertEscalation, AlertEscalationAdmin)
