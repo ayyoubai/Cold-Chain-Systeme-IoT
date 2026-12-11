@@ -17,8 +17,10 @@ Vue opérationnelle des alertes, de l'escalade et des incidents
       Sonnerie désactivée
     </div>
     <div class="muted" style="font-size:11.5px;margin-top:2px">
-      Elle sonne en continu jusqu'à l'accusé de réception. Sur téléphone :
-      garde cette page ouverte et active la sonnette ; Telegram sonne aussi.
+      Elle sonne en continu jusqu'à l'accusé de réception.
+      Sur téléphone : garde cette page ouverte, active la sonnette,
+      puis touche le bouton rouge si le son est bloqué. Pense à
+      désactiver le mode silencieux. Écran verrouillé : Telegram sonne.
     </div>
   </div>
 
@@ -692,29 +694,112 @@ document.getElementById('resetDates').onclick = () => {
       return;
     }
 
-    const start = context.currentTime;
-    const notes = [
-      { delay: 0, frequency: 880 },
-      { delay: 0.35, frequency: 880 },
-      { delay: 0.7, frequency: 660 }
-    ];
+    function playNotes() {
+      const start = context.currentTime;
+      const notes = [
+        { delay: 0, frequency: 880 },
+        { delay: 0.35, frequency: 880 },
+        { delay: 0.7, frequency: 660 }
+      ];
 
-    notes.forEach(function (note) {
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
+      notes.forEach(function (note) {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
 
-      oscillator.type = "sine";
-      oscillator.frequency.value = note.frequency;
+        oscillator.type = "sine";
+        oscillator.frequency.value = note.frequency;
 
-      gain.gain.setValueAtTime(0.0001, start + note.delay);
-      gain.gain.exponentialRampToValueAtTime(0.45, start + note.delay + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + note.delay + 0.3);
+        gain.gain.setValueAtTime(0.0001, start + note.delay);
+        gain.gain.exponentialRampToValueAtTime(0.45, start + note.delay + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + note.delay + 0.3);
 
-      oscillator.connect(gain);
-      gain.connect(context.destination);
-      oscillator.start(start + note.delay);
-      oscillator.stop(start + note.delay + 0.32);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start(start + note.delay);
+        oscillator.stop(start + note.delay + 0.32);
+      });
+    }
+
+    // Sur téléphone, le navigateur démarre l'audio « suspendu » :
+    // il faut le réveiller avant de programmer les bips.
+    if (context.state === "suspended") {
+      context.resume().then(playNotes).catch(function () {
+        // Toujours bloqué : l'utilisateur doit toucher l'écran.
+      });
+    } else {
+      playNotes();
+    }
+  }
+
+  async function unlockAudio() {
+    const context = ensureAudioContext();
+
+    if (!context) {
+      return false;
+    }
+
+    try {
+      if (context.state === "suspended") {
+        await context.resume();
+      }
+    } catch (error) {
+      // Le navigateur exige encore une interaction.
+    }
+
+    const running = context.state === "running";
+
+    if (running && enabled && pendingAlerts().length > 0) {
+      startSiren();
+    }
+
+    updateStatus();
+    return running;
+  }
+
+  function showUnlockPrompt(visible) {
+    let prompt = document.getElementById("soundUnlockPrompt");
+
+    if (!visible) {
+      if (prompt) {
+        prompt.remove();
+      }
+      return;
+    }
+
+    if (prompt) {
+      return;
+    }
+
+    prompt = document.createElement("button");
+    prompt.type = "button";
+    prompt.id = "soundUnlockPrompt";
+    prompt.textContent = "🔔 Touchez ici pour activer la sonnerie";
+    prompt.style.cssText = [
+      "position:fixed",
+      "left:12px",
+      "right:12px",
+      "bottom:14px",
+      "z-index:9999",
+      "padding:15px",
+      "font-size:15px",
+      "font-weight:700",
+      "border:0",
+      "border-radius:12px",
+      "background:#dc2626",
+      "color:#fff",
+      "box-shadow:0 8px 24px rgba(0,0,0,.28)",
+      "cursor:pointer"
+    ].join(";");
+
+    prompt.addEventListener("click", async function () {
+      await unlockAudio();
+      if (enabled && pendingAlerts().length > 0) {
+        startSiren();
+      }
+      showUnlockPrompt(false);
     });
+
+    document.body.appendChild(prompt);
   }
 
   function startSiren() {
@@ -750,17 +835,21 @@ document.getElementById('resetDates').onclick = () => {
     if (!enabled) {
       button.textContent = "Activer la sonnette";
       status.textContent = "Sonnerie désactivée";
+      showUnlockPrompt(false);
       return;
     }
 
     button.textContent = "Désactiver la sonnette";
 
     const pending = pendingAlerts().length;
+    const blocked = !audioContext || audioContext.state !== "running";
+
+    showUnlockPrompt(pending > 0 && blocked);
 
     if (pending > 0) {
-      if (audioContext && audioContext.state === "suspended") {
+      if (blocked) {
         status.textContent =
-          "🔇 Touchez l'écran pour débloquer le son · " +
+          "🔇 Touchez le bouton rouge pour autoriser le son · " +
           pending + " alerte(s) à acquitter";
       } else {
         status.textContent =
@@ -987,11 +1076,12 @@ document.getElementById('resetDates').onclick = () => {
     localStorage.setItem(STORAGE_SOUND, enabled ? "on" : "off");
 
     if (enabled) {
-      ensureAudioContext();
+      await unlockAudio();
 
       if (pendingAlerts().length > 0) {
         startSiren();
       } else {
+        // Petit bip de confirmation, même sans alerte en cours.
         beepSequence();
       }
 
@@ -1009,9 +1099,19 @@ document.getElementById('resetDates').onclick = () => {
     updateStatus();
   });
 
-  // Déverrouille l'audio dès la première interaction avec la page.
-  document.addEventListener("click", ensureAudioContext, { once: true });
-  document.addEventListener("keydown", ensureAudioContext, { once: true });
+  // Déverrouille l'audio à la première interaction (clic ou toucher).
+  ["pointerdown", "click", "touchend", "keydown"].forEach(function (name) {
+    document.addEventListener(name, function () {
+      unlockAudio();
+    }, { passive: true });
+  });
+
+  // Au retour sur l'onglet (téléphone), on réveille l'audio.
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) {
+      unlockAudio();
+    }
+  });
 
   updateStatus();
   checkAlerts();
