@@ -22,3 +22,5 @@ db_backup*.sqlite3
 
 staticfiles/
 db_vide.sqlite3
+# Script local de verification reseau (non publie)
+verifier_reseau_arduino.ps1
